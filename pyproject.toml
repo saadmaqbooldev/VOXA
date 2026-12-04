@@ -22,6 +22,12 @@ dependencies = [
     "typer>=0.12",
     "rich>=13.7",
     "pyqt6>=6.6",
+    # Chunk 7.3's one-page PDF report. ReportLab rather than the WeasyPrint
+    # alternative the roadmap also offers: WeasyPrint needs GTK/Pango/cairo as
+    # native libraries, which on the Windows deployment target means shipping
+    # them through PyInstaller, while ReportLab is a pure-Python wheel that
+    # draws to a canvas directly.
+    "reportlab>=4.0",
 ]
 
 [project.optional-dependencies]
@@ -29,10 +35,34 @@ dev = [
     "pytest>=8.0",
     "pytest-cov>=4.1",
     "pytest-qt>=4.4",
+    # Reads the generated PDF back in tests. Chunk 7.3's validation criterion is
+    # that the report "contains every required field", which means extracting its
+    # text -- asserting on raw PDF bytes would pass on a compressed stream that
+    # says nothing of the sort.
+    "pypdf>=4.0",
+    # Chunk 8.2 task 4: property-based tests over synthetic byte strings, to
+    # "shake out crashes on inputs nobody thought of" in the PE intake path.
+    "hypothesis>=6.100",
+    # Chunk 9.1: builds the distributable Windows folder (voxa.spec). A build
+    # tool, not a runtime dependency -- the spec excludes it from the bundle.
+    "pyinstaller>=6.0",
     "ruff>=0.3",
     "black>=24.1",
     "mypy>=1.9",
     "pre-commit>=3.6",
+]
+eda = [
+    "matplotlib>=3.8",
+    "nbformat>=5.10",
+    "nbclient>=0.10",
+    "ipykernel>=6.29",
+]
+data = [
+    "gdown>=5.1",
+    "pyarrow>=15.0",
+]
+training = [
+    "optuna>=3.6",
 ]
 
 [project.scripts]
@@ -64,4 +94,18 @@ warn_unused_ignores = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--cov=voxa --cov-report=term-missing"
+# Chunk 8.2 task 5's overall floor, enforced on every run rather than only in CI
+# so a local run tells you the same thing CI will. `--no-cov` still disables it
+# for a quick single-file run.
+addopts = "--cov=voxa --cov-report=term-missing --cov-fail-under=80"
+markers = [
+    "slow: spawns a subprocess or trains a model; still run in CI, just slower",
+]
+
+[tool.coverage.report]
+# The 90% floor for voxa/core (Chunk 8.2 task 5) is a second `coverage report`
+# over the same data file rather than a second test run -- see the CI workflow.
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+]

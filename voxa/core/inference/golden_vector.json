@@ -1,0 +1,39 @@
+{
+  "bundle_version": "bundle_v1",
+  "feature_spec_version": "1.0.0",
+  "source_fixture": "tests/fixtures/pe/minimal_exe.exe",
+  "sha256": "c909948252d8d5c9ea5f68969d4f032c5acc2114507d689eb1d95027f7c64f5a",
+  "features": {
+    "machine": 332.0,
+    "number_of_sections": 1.0,
+    "timedatestamp": 0.0,
+    "size_of_optional_header": 224.0,
+    "characteristics": 258.0,
+    "major_linker_version": 14.0,
+    "size_of_code": 512.0,
+    "size_of_initialized_data": 0.0,
+    "size_of_uninitialized_data": 0.0,
+    "address_of_entry_point": 4096.0,
+    "image_base": 4194304.0,
+    "size_of_image": 8192.0,
+    "size_of_headers": 512.0,
+    "subsystem": 3.0,
+    "dll_characteristics": 0.0,
+    "mean_section_entropy": 0.25129859813105393,
+    "max_section_entropy": 0.25129859813105393,
+    "imported_dll_count": 0.0,
+    "imported_function_count": 0.0,
+    "exported_function_count": 0.0,
+    "suspicious_api_import_count": 0.0,
+    "resource_count": 0.0,
+    "signature_present": 0.0
+  },
+  "expected": {
+    "xgboost_raw": 0.09092424064874649,
+    "tabnet_raw": 0.026425285264849663,
+    "xgboost_calibrated": 0.20000000298023224,
+    "tabnet_calibrated": 0.0416666679084301,
+    "ensemble_probability": 0.1604166692122817,
+    "verdict": "benign"
+  }
+}
