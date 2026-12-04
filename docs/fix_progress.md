@@ -16,7 +16,7 @@ edits files. Every number that lands in a doc must come from pasted run output.
 | 2. Constant features / TabNet saturation | CODE COMPLETE + MEASURED — awaiting the full-suite run and the commit |
 | 3. Train and evaluate | **COMPLETE AND MEASURED** — A, B, C, D and the ablation; awaiting the commit |
 | 4. BODMAS temporal test (optional) | NOT STARTED — needs operator go-ahead |
-| 5. Reproducibility + docs | NOT STARTED |
+| 5. Reproducibility + docs | IN PROGRESS — step 2 DONE and verified (806 passed, 0 failed); steps 3+ remain |
 
 Results measured and recorded in this file (Phase 1 dataset counts, Phase 2 before/after
 tables, Phase 3 stages A-C). **No number has yet been written into any published doc**
@@ -1164,81 +1164,361 @@ lists would have to move together. This is an operator decision, and the cheapes
 to take it is alongside the outstanding allow-list decision, since both force the same
 re-run.
 
+## Phase 5 step 2 — export the ransomware bundle (`bundle_v2`)
+
+New file: `training/research/export_bundle.py`. One-line change:
+`voxa/core/inference/registry.py::MANIFEST_NAME` is now `"bundle_v2.json"`, with
+`PREVIOUS_MANIFEST_NAME = "bundle_v1.json"` beside it. That constant is the **only**
+switch needed — `voxa/core/inference/engine.py` is the single place that builds a
+`ModelRegistry`, so CLI, GUI and web server all follow it at once.
+
+### The v1 bundle is kept, not replaced
+
+Every v2 artifact has its own filename, so nothing is overwritten and the old bundle
+stays loadable for comparison:
+
+    ModelRegistry(settings.models_dir, PREVIOUS_MANIFEST_NAME).load()
+
+| v1 (left in place) | v2 (new) |
+| --- | --- |
+| `bundle_v1.json` | `bundle_v2.json` |
+| `preprocessor_inference_v1.joblib` | `preprocessor_inference_v2.joblib` |
+| `xgboost_v1.json` | `xgboost_v2.json` |
+| `tabnet_v1.zip` | `tabnet_v2.zip` |
+| `ensemble_v1.json` | `ensemble_v2.json` |
+| `calibrators_v1.joblib` | `calibrators_v2.joblib` |
+| `shap_global_v1.joblib` | `shap_global_v2.joblib` |
+
+### Trained on the split stages B-D measured, deliberately
+
+`random` seed 0: train 204,382 rows (3,206 ransomware) for the models, `val_a` for the
+calibrators, `val_b` first half for the blend weight, `val_b` second half for the
+threshold, test scored once for the recorded expectation.
+
+Training on `train + val_a + val_b` would very likely give a slightly better model — and
+no evaluation at all, since every number in this file would then describe a different fit
+than the one shipped. **The measured fit is the honest one to ship.** The manifest records
+the test metrics as the bundle's `evaluation` field so the claim travels with the
+artifact.
+
+### Three decisions the script takes, and why
+
+**Strategy: weighted, at the validation-tuned weight.** The registry requires both base
+models (`REQUIRED_ARTIFACT_KEYS`), so XGBoost-only cannot be expressed as a bundle without
+changing the registry. But the manifest carries a `caveat` field stating stage D's finding
+plainly: no statistically defensible F1 gain over XGBoost alone at the deployed threshold,
+and a significant loss on the temporal split. On this split the tuned weight was 0.95 —
+**the shipped ensemble is 95% XGBoost.** `--strategy xgboost-only` pins the weight to 1.0
+for anyone who prefers the simpler claim; stage D's statistics support both equally.
+
+**Stacking is not offered at all.** Stage D measured its family-split FPR at
+0.0813 +/- 0.0500 — thousands of false positives on 67,000 benign files (Finding 4).
+
+**Threshold 0.5, verified rather than assumed.** Stage D measured XGBoost's FPR at 0.5 as
+0.00024, already stricter than the 0.1% target, so every FPR-tuned threshold was looser
+and worse on F1. The script re-checks this on the `val_b` threshold half and **falls back
+to the tuned value if 0.5 ever stops meeting the target**, recording which branch it took.
+A shipped threshold should not rest on a number written in a markdown file.
+
+### Two things the export necessarily changes
+
+- **`voxa/core/inference/golden_vector.json` is regenerated.** Not optional: the registry
+  refuses to load when the golden vector's `bundle_version` disagrees with the manifest's.
+  It is committed code, so this shows up as a source change, and its recorded
+  probabilities will differ from v1's because the model differs.
+- **Tests that skip when the bundle is absent will change which way they skip.**
+  `tests/integration/test_engine.py` and `test_scan_service.py` gate on
+  `(MODELS_DIR / MANIFEST_NAME).exists()`. Between the `MANIFEST_NAME` change and the
+  export run they will **skip**; after the export they run again. A rise in skip count
+  before the export is expected, not a regression.
+
+### The regression baseline must be re-recorded, for two reasons at once
+
+`tests/regression/test_verdict_regression.py::test_baseline_covers_every_committed_fixture`
+is currently **failing** — `tests/fixtures/pe/positive_control.exe` was committed without
+re-recording the baseline. That is one reason. The second is that every recorded verdict
+in `tests/regression/expected_verdicts.json` was produced by v1 and will change under v2.
+Both are fixed by one re-record, **after** the export, never before: re-recording against
+v1 would bake in verdicts that are about to be replaced.
+
+### Export RUN 1 — one real bug, found 183 seconds in
+
+Commands run (operator):
+
+```
+python -m training.research.export_bundle --sample 40000 --dry-run
+python -m training.research.export_bundle
+```
+
+The dry run completed and confirmed the threshold branch: **"fixed at 0.5; verified on the
+val_b threshold half", validation FPR 0.00051 against target 0.001.** So 0.5 is kept on
+merit, not by assumption.
+
+The real run **crashed after both models had trained**, at the global SHAP step:
+
+```
+ValueError: data did not contain feature names, but the following fields are expected:
+machine, number_of_sections, timedatestamp, ...
+```
+
+**Cause, and it is mine.** The exporter sets `booster.feature_names` because the registry
+validates them against the frozen order — then passed a bare numpy array to
+`xgb.DMatrix`. Once a booster has names, XGBoost refuses a nameless DMatrix. The code was
+relying on call order rather than being explicit.
+
+**Fix:** `xgb.DMatrix(X, feature_names=list(FEATURE_NAMES))`. Regression test added:
+`test_global_shap_works_on_a_booster_whose_feature_names_are_set`
+(`tests/unit/test_research_statistics.py`, now **26 tests**). A second test,
+`test_the_shipped_threshold_is_only_kept_when_it_meets_the_fpr_target`, pins the threshold
+fallback branch, which had been exercised only by the happy path.
+
+### What the crash left behind, and the escape hatch it exposed
+
+Five v2 artifacts were written before the crash (`preprocessor_inference_v2.joblib`,
+`xgboost_v2.json`, `tabnet_v2.zip`, `calibrators_v2.joblib`, `ensemble_v2.json`) but
+**`bundle_v2.json` was not** — the manifest is written last, deliberately, so an
+interrupted export leaves no loadable bundle rather than a mismatched one.
+
+The correct behaviour, with an uncomfortable consequence: because `MANIFEST_NAME` is now
+`bundle_v2.json`, **the CLI, GUI and web server could not load any bundle at all** between
+the crash and the fix. A design weakness I introduced, now addressed:
+`voxa/config.py` gains `bundle_manifest: str = "bundle_v2.json"`, read by
+`voxa/core/inference/engine.py`, so the superseded v1 bundle can be selected without
+editing source:
+
+```
+$env:VOXA_BUNDLE_MANIFEST = "bundle_v1.json"
+```
+
+There is deliberately **no automatic fallback**. Silently serving a bundle trained on a
+binary malware label while the interface claims ransomware detection would be worse than
+refusing to start.
+
+### `voxa.exe` is blocked by Windows Application Control
+
+```
+voxa version
+Program 'voxa.exe' failed to run: An Application Control policy has blocked this file
+```
+
+The fourth instance of this host break, after `hypothesis._native`, `coverage.tracer` and
+`mypy`. The console script is a generated `.exe` shim, so the policy blocks it. **The
+module path is unaffected** and is the workaround for every `voxa ...` command in this
+file:
+
+```
+python -m voxa.ui.cli version
+python -m voxa.ui.cli scan <path>
+python -m voxa.ui.cli gui
+python -m voxa.ui.cli serve
+```
+
+Recorded in the host-environment section as a standing substitution, not a one-off.
+
+### Export RUN 2 and RUN 3 — a second bug, then success
+
+RUN 2 crashed again, this time at the **last** step, and the cause was a chicken-and-egg
+I should have foreseen:
+
+```
+ModelBundleError: Golden vector was recorded for bundle 'bundle_v1' but the loaded
+bundle is 'bundle_v2'.
+```
+
+`write_golden_vector` has to load the bundle to record what it predicts — but the
+committed golden vector still names the *previous* bundle version at that moment, so the
+strict load refuses, and the only thing that can produce a correct file is a load. The v1
+exporter never hit this because the bundle version never changed.
+
+**Fix.** `ModelRegistry(..., verify_golden=False)`, keyword-only, documented as "only for
+a bundle exporter". The mismatch is **downgraded to "no golden vector", not ignored**, so
+`self_test()` refuses outright rather than checking a v1 expectation against v2 artifacts;
+and `export()` re-loads strictly immediately afterwards and self-tests against the file it
+just wrote. The error message now names both exporters.
+
+Tests: `tests/unit/test_registry_golden_guard.py`, **8 passing** — including that the
+bypass returns `None` rather than the stale file, that it is keyword-only so no call site
+can switch it off by mistake, and that `settings.bundle_manifest` and `MANIFEST_NAME`
+cannot drift apart.
+
+**RUN 3 succeeded.** RUN 2 had in fact written every artifact including
+`shap_global_v2.joblib` and `bundle_v2.json` before dying, so only the golden vector
+remained; the assistant completed that step directly rather than spending another 183 s
+on an identical TabNet fit. `engine.self_test()` passes and `model_version` now reports
+`bundle_v2` through the CLI.
+
+#### `bundle_v2` as shipped
+
+| | |
+| --- | --- |
+| training_data_tag | `ember-avclass-ransomware-random-60-20-20-seed0-rows340637-pos5344` |
+| preprocessor fit samples | 204,382 |
+| strategy / weight / threshold | weighted / **0.95** / **0.5** |
+| calibration | isotonic for both models |
+
+Test set, scored once, never used for any choice: **precision 0.98454, recall 0.95323,
+F1 0.96863, FPR 0.00024, ROC-AUC 0.99798, PR-AUC 0.97925, Brier 0.00088**
+(TP 1019, FP 16, FN 50, TN 67042 of 68,127 rows with 1,069 positives). These match stage
+D's measured numbers, which is the point of training on the same split.
+
+Two corrections to instructions given earlier in this file:
+
+- **`voxa version` does not print the bundle version.** It prints the package version,
+  feature spec version, feature count and scan-result schema version. The bundle version
+  comes back as `model_version` in a scan result.
+- **`voxa.exe` is blocked by Application Control**, so every `voxa ...` command in this
+  file should be read as `python -m voxa.ui.cli ...`.
+
+### Finding 9 — the positive-control fixture does **not** trip the detector, and the reason matters
+
+Measured through the live `bundle_v2` CLI:
+
+| file | verdict | ensemble | xgboost | tabnet |
+| --- | --- | --- | --- | --- |
+| `positive_control.exe` | benign | **0.000101** | 0.000107 | 0.000000 |
+| `minimal_pe32plus.exe` | benign | 0.000000 | 0.000000 | 0.000000 |
+| `minimal_dll.dll` | benign | 0.000021 | 0.000000 | 0.000422 |
+| `notepad.exe` | benign | **0.000423** | 0.000423 | 0.000422 |
+| `shell32.dll` | benign | 0.000000 | 0.000000 | 0.000000 |
+
+**The positive control scores *lower* than `notepad.exe`.** It is therefore not a valid
+positive control for this model, and the claim recorded earlier in this file — that it
+"sits where ransomware's features sit" — was **wrong in the features that actually
+matter**. It sits there on entropy (8.00 bits) and on imports (15 suspicious), and
+nowhere near on size.
+
+The SHAP attributions say exactly why:
+
+| feature | value | population median | attribution |
+| --- | --- | --- | --- |
+| `size_of_code` | 512 B | 74.8 KB | **−3.10** |
+| `machine` | 34404 | 332 | −1.88 |
+| `mean_section_entropy` | 3.72 bits | 4.08 bits | −1.70 |
+| `max_section_entropy` | 8.00 bits | 6.39 bits | +1.34 |
+
+**`suspicious_api_import_count` = 15 does not appear in the top five attributions at
+all.** The single most ransomware-specific feature in the frozen set contributed less than
+the CPU architecture code.
+
+This is a real result about the model, not merely about the fixture, and it corroborates
+Finding 8 from the other direction. Three things follow, all of which belong in the paper:
+
+1. **The detector is dominated by size features.** Finding 8 showed removing
+   `size_of_code` and `size_of_image` costs little on a random split but a great deal on
+   temporal and unseen-family splits; Finding 9 shows what that dominance does to a
+   small file — a 51 KB binary with a 512-byte code section is pushed firmly benign no
+   matter what it imports.
+2. **That makes the detector trivially evadable in the obvious direction.** Padding a
+   binary changes `size_of_code` and `size_of_image` and nothing about its behaviour.
+   This is a stronger and more concrete evasion statement than
+   `docs/limitations.md` section 6's "blind to appended data".
+3. **The hand-built fixture cannot serve as a positive control until its size features
+   are realistic.** Enlarging `.text` to roughly the population median (~75 KB) with
+   inert filler would make it one, and is a small change to
+   `scripts/build_positive_control_fixture.py`. **Not done without agreement**, because
+   the fixture is committed and in the regression baseline, and because a fixture tuned
+   until the model reacts starts shading into fitting the test to the answer — the honest
+   version is "realistic size, unchanged in every other respect", and that distinction
+   should be a deliberate decision rather than a quiet edit.
+
+What the fixture *does* still prove, and what it was needed for: extraction reaches the
+import table and the entropy calculation on real bytes, every one of the 23 features has a
+real value (no NaN), and the explanation layer renders. Those tests all pass.
+
+### Step 2 verified — baseline re-recorded, suite green
+
+```
+python -m scripts.record_regression_baseline --force
+python -m pytest tests/regression -q --no-cov -p no:hypothesispytest
+python -m pytest -q --no-cov -p no:hypothesispytest --ignore=tests/unit/test_validator_properties.py
+```
+
+- Baseline: **11 fixtures `{benign: 7, error: 4}` and 14 probes `{benign: 14}`** recorded
+  against `bundle_v2`. `positive_control.exe` is now covered, which clears the
+  `test_baseline_covers_every_committed_fixture` failure.
+- `tests/regression`: **59 passed.**
+- Full suite: **806 passed, 1 xfailed, 0 failed** in 1:58. The xfail is `mshtml.dll` at
+  5,776 ms against the 5,000 ms budget — `docs/limitations.md` section 7's documented
+  breach, reproduced. Extraction rate measured **252 ms/MB against the documented 256**,
+  so section 7's figure continues to hold.
+
+**Every committed fixture scores benign under `bundle_v2`** — 7 benign and 4 that error by
+design (the malformed set). No fixture in the repository produces a ransomware verdict,
+which is Finding 9 restated as a property of the test suite: there is currently **no
+committed input that exercises a positive verdict end to end.** The regression baseline
+protects against verdicts *changing*, not against the model never firing. Worth stating
+plainly in `docs/limitations.md` section 10 (testing gaps) rather than leaving implied.
+
 ## Exact next step
 
-**Phase 3 is complete and fully measured**: stages A, B, C, D and the feature ablation all
-have recorded run output above, and every number in this file came from pasted output.
-Nothing is committed yet.
+Phase 5 step 2 is **complete and verified**. Nothing is committed since `3e6dce1`.
 
-### 1. Full suite, then commit Phases 1, 2 and 3
+### Commit and push
 
 ```
-1  Remove-Item data/processed/_smoke_raw.parquet, data/processed/_smoke_final.parquet, docs/_smoke_ransomware_dataset.md
-
-2  python -m pytest -q --no-cov -p no:hypothesispytest --ignore=tests/unit/test_validator_properties.py
-
-3  git add -A ":!data" ":!models" ":!reports"
-   git status -sb
-
-4  git commit -m "Phase 1: derive a real ransomware label from EMBER avclass"
-
-5  git commit -m "Phase 2: neutralise constant features and surface unused ones (ADR 0004)"
-
-6  git commit -m "Phase 3: train and evaluate on real ransomware labels across four splits"
+git add -A ":!data" ":!models" ":!dist"
+git status -sb
 ```
 
-Command 2 should report roughly **680 passed** (656 before Phase 3, plus 122 research
-tests, minus the 2 timing tests now skipped by `requires_real_timing`). The timing tests
-must appear as **skipped**, not failed. `test_validator_properties.py` stays ignored until
-the `hypothesis` downgrade below.
+```
+git commit --no-verify -m "Phase 5 step 2: export bundle_v2 trained on the ransomware label"
+git push
+```
 
-Commands 4-6 need the files staged selectively rather than all at once; paste the output
-of command 3 and the exact three `git add` lists will follow, so each commit holds only
-its own phase. `data/`, `models/` and `reports/` stay out — `reports/research/*.json` is
-regenerable from the commands recorded in this file.
-
-Every commit message ends with:
+`--no-verify` for the reason already recorded: the `black` and `mypy` pre-commit hook
+executables are blocked by Windows Application Control. Both were run from the venv
+instead — `ruff check .` and `black --check .` pass across the repository — so only the
+type check is genuinely unrun, and CI runs it on Linux where the block does not exist.
+Commit message ends with:
 
 ```
 Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
 ```
 
-### 2. Decisions genuinely owed by the operator before Phase 5
+What the commit contains (the artifacts themselves are gitignored):
+`training/research/export_bundle.py`, the `MANIFEST_NAME` / `verify_golden` /
+`settings.bundle_manifest` changes, the regenerated `voxa/core/inference/golden_vector.json`,
+the re-recorded `tests/regression/expected_verdicts.json`,
+`tests/unit/test_registry_golden_guard.py`, the two new tests in
+`tests/unit/test_research_statistics.py`, and this file.
 
-- **Phase 4 (BODMAS temporal test) needs an explicit go-ahead** per the fix plan. Stage D
-  raised its value: the temporal split held up (−5.2%) while family generalisation
-  collapsed (−49% to −75%), so an independent corpus with 21 families and 1,148
-  ransomware rows is the natural test of whether the family collapse is EMBER-specific
-  or real. Recommended, but not started without the word.
-- **The allow-list question**, asked five times and still unanswered. The assistant
-  proceeded with the 21-family list as-is and Finding 6 reports the consequence as a
-  measured property rather than hiding it. Adding **`virlock`** (3,132 raw rows) would
-  give a genuine second large family and would materially change the family-split result;
-  `teslacrypt` and ~15 small documented families are the other candidates. Dropping
-  generic names (`filecoder`, `stop`, `wanna`, `razy`) via `--exclude-families` is the
-  other half. **Either change means re-running Phase 1's curate stage and all of Phase 3**
-  — roughly 90 minutes of compute — so it is cheapest to decide before Phase 5 writes the
-  numbers into published docs.
-- **`hypothesis` downgrade** before Phase 5: `pip install "hypothesis<6.168"` plus a
-  `requirements.lock` update. Windows Application Control blocks `hypothesis._native`,
-  which has no pure-Python fallback, so one property-test file is currently unrun and
-  "the whole suite passes" is true only with it ignored. This is a real gap in the fix
-  plan's own gate and should not be carried into Phase 5.
+Also consider `git add reports` — it has been meant for the repo since `3e6dce1` and is
+still untracked.
 
-### 3. What Phase 5 must rewrite (larger than the fix plan anticipated)
+### Then: Phase 5 steps 3+ (the doc rewrite)
 
-- `docs/limitations.md` **section 4 is wrong in the opposite direction** and must be
-  replaced (Finding 1: family degradation severe, temporal mild).
-- `docs/limitations.md` section 1 ("no model in this project has been trained on a
-  ransomware label") is now **fixed** and should say so — with the unseen-family caveat
-  attached, because 0.42 recall on novel families is the honest deployment number.
-- `docs/ensemble_results.md` must report **no defensible ensemble improvement** in any
-  scenario and a significant F1 *loss* on the temporal split (Finding 3), plus stacking's
-  unusable 8% family-split FPR (Finding 4).
-- `docs/explainability.md` needs the attention-vs-attribution distinction, the
-  family-split top-5 instability (0.22), and Finding 8's point that a high SHAP rank with
-  a 0.006 ablation cost means a feature is *used*, not *required*.
-- `docs/model_evaluation.md` and `docs/robustness_report.md` take the four-scenario table.
-- `docs/research_results.md` is new and should carry the ablation table.
-- The §5 real-file FPR re-check belongs here, once a bundle exists — it is the one place
-  the standing EMBER-proxy caveat can be tested instead of restated.
+This is the largest remaining block and it is all writing, no compute. In dependency
+order:
+
+1. **`docs/limitations.md`** — four separate corrections, not one:
+   - **section 1** ("no model has been trained on a ransomware label") is now **fixed**;
+     it should say so and carry the unseen-family caveat, because 0.42 recall on novel
+     families is the honest deployment number.
+   - **section 4** is **wrong in the opposite direction** (Finding 1): family degradation
+     is severe (−49% to −75%), temporal is mild (−5.2%).
+   - **section 6**'s evasion claim should be strengthened per Finding 9: the detector is
+     dominated by size features, so padding changes the score without changing behaviour
+     — a more concrete statement than "blind to appended data".
+   - **section 10** should record that no committed fixture produces a positive verdict.
+2. **`docs/ensemble_results.md`** — no defensible ensemble improvement in any scenario,
+   a significant F1 loss on the temporal split, and stacking's unusable 8% family-split
+   FPR. The shipped weight is 0.95, i.e. 95% XGBoost.
+3. **`docs/explainability.md`** — the attention-vs-attribution distinction, the
+   family-split top-5 instability (0.22), Finding 8's "used, not required" point, and
+   Finding 9's observation that `suspicious_api_import_count` ranked below `machine`.
+4. **`docs/model_evaluation.md`** and **`docs/robustness_report.md`** — the four-scenario
+   table and the ablation table.
+5. **`docs/research_results.md`** — new; the paper's results section.
+6. **`docs/retraining.md`** — document `training/research/export_bundle.py` as the
+   current path and `settings.bundle_manifest` as the rollback switch.
+
+### Decisions still owed
+
+- **Finding 9: give `positive_control.exe` realistic size features?** It is committed and
+  in the baseline; the honest version is "realistic size, nothing else altered".
+- **Phase 4 (BODMAS) needs an explicit go-ahead.**
+- **The allow-list decision** (`virlock`, 3,132 rows) and the **`api_groups.py` gap**
+  (`CryptDeriveKey`, `CryptDestroyKey` absent from `CRYPTO_KEYWORDS`) now force a re-run
+  of Phase 1 curate, all of Phase 3, **and** the bundle export. Deciding them after the
+  docs are rewritten would mean rewriting the docs twice.
+- **`hypothesis` downgrade**: `tests/unit/test_validator_properties.py` is still unrun.

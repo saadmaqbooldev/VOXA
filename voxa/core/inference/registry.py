@@ -39,7 +39,14 @@ from voxa.core.ensemble import EnsembleConfig
 from voxa.core.features.spec import FEATURE_COUNT, FEATURE_NAMES, FEATURE_SPEC_VERSION
 from voxa.core.preprocess import Preprocessor
 
-MANIFEST_NAME = "bundle_v1.json"
+#: The bundle every interface loads by default. Phase 5 step 2 moved this from
+#: `bundle_v1.json` (EMBER proxy, binary malware label -- `docs/limitations.md` section 1)
+#: to `bundle_v2.json`, trained on the ransomware label derived in Phase 1. The v1
+#: artifacts are left on disk untouched and stay loadable for comparison:
+#:
+#:     ModelRegistry(settings.models_dir, PREVIOUS_MANIFEST_NAME).load()
+MANIFEST_NAME = "bundle_v2.json"
+PREVIOUS_MANIFEST_NAME = "bundle_v1.json"
 
 REQUIRED_ARTIFACT_KEYS = (
     "preprocessor",
@@ -118,9 +125,27 @@ class ModelRegistry:
     `voxa.core.inference.engine.get_engine()`; this class does no caching of
     its own so a test can build an isolated registry against a temp directory."""
 
-    def __init__(self, models_dir: Path, manifest_name: str = MANIFEST_NAME):
+    def __init__(
+        self,
+        models_dir: Path,
+        manifest_name: str = MANIFEST_NAME,
+        *,
+        verify_golden: bool = True,
+    ):
+        """`verify_golden=False` is **only** for a bundle exporter.
+
+        Recording the golden vector requires loading the bundle and predicting with it,
+        but the committed golden vector still names the *previous* bundle version at that
+        moment -- so a strict load refuses, and the only way to regenerate the file is to
+        bypass the check that the file exists to enforce. The exception is narrow by
+        design: the mismatch is downgraded to "no golden vector" rather than ignored, so
+        `self_test()` refuses to pass vacuously, and the exporter re-loads strictly
+        afterwards and self-tests against the file it just wrote. Nothing on the serving
+        path may pass this flag.
+        """
         self.models_dir = Path(models_dir)
         self.manifest_path = self.models_dir / manifest_name
+        self._verify_golden = verify_golden
 
     def _artifact_path(self, manifest: BundleManifest, key: str) -> Path:
         path = self.models_dir / manifest.artifacts[key]
@@ -202,11 +227,17 @@ class ModelRegistry:
             return None
         golden = json.loads(golden_path.read_text(encoding="utf-8"))
         if golden.get("bundle_version") != manifest.bundle_version:
+            if not self._verify_golden:
+                # An exporter mid-regeneration. Returning None rather than the stale
+                # file means `self_test()` fails loudly instead of checking a v1
+                # expectation against a v2 bundle.
+                return None
             raise ModelBundleError(
                 f"Golden vector was recorded for bundle "
                 f"{golden.get('bundle_version')!r} but the loaded bundle is "
                 f"{manifest.bundle_version!r}. Regenerate it with "
-                "`python -m training.models.export_inference_bundle`."
+                "`python -m training.research.export_bundle` (bundle_v2 onwards) or "
+                "`python -m training.models.export_inference_bundle` (bundle_v1)."
             )
         return golden
 

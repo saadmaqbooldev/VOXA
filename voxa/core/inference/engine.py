@@ -175,7 +175,7 @@ def get_engine(models_dir: Path | None = None, run_self_test: bool = True) -> In
     never need it."""
     global _ENGINE
     if _ENGINE is None:
-        registry = ModelRegistry(models_dir or settings.models_dir)
+        registry = ModelRegistry(models_dir or settings.models_dir, settings.bundle_manifest)
         _ENGINE = InferenceEngine(registry.load())
         if run_self_test:
             _ENGINE.self_test()

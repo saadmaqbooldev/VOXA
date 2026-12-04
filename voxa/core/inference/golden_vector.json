@@ -1,5 +1,5 @@
 {
-  "bundle_version": "bundle_v1",
+  "bundle_version": "bundle_v2",
   "feature_spec_version": "1.0.0",
   "source_fixture": "tests/fixtures/pe/minimal_exe.exe",
   "sha256": "c909948252d8d5c9ea5f68969d4f032c5acc2114507d689eb1d95027f7c64f5a",
@@ -29,11 +29,11 @@
     "signature_present": 0.0
   },
   "expected": {
-    "xgboost_raw": 0.09092424064874649,
-    "tabnet_raw": 0.026425285264849663,
-    "xgboost_calibrated": 0.20000000298023224,
-    "tabnet_calibrated": 0.0416666679084301,
-    "ensemble_probability": 0.1604166692122817,
+    "xgboost_raw": 1.4033329875928757e-07,
+    "tabnet_raw": 0.0042401873506605625,
+    "xgboost_calibrated": 0.0,
+    "tabnet_calibrated": 0.0004218074449014025,
+    "ensemble_probability": 2.1090372245070146e-05,
     "verdict": "benign"
   }
 }

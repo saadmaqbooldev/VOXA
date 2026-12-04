@@ -284,3 +284,49 @@ def test_top_features_is_ranked_and_named():
     assert [row["rank"] for row in top] == [1, 2]
     assert top[0]["feature"] == FEATURE_NAMES[7]
     assert top[1]["feature"] == FEATURE_NAMES[3]
+
+
+# ------------------------------------------------- bundle export (Phase 5 step 2)
+
+
+def test_global_shap_works_on_a_booster_whose_feature_names_are_set():
+    """Regression test for a real failure during the first bundle_v2 export.
+
+    The exporter sets `booster.feature_names` because the registry validates them, and
+    XGBoost then refuses a DMatrix that carries no names -- so building one from a bare
+    array raised `ValueError: data did not contain feature names`. The DMatrix must be
+    constructed with the names, not rely on being called before they are set.
+    """
+    import xgboost as xgb
+
+    from training.research.export_bundle import global_shap
+
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(200, len(FEATURE_NAMES)))
+    y = (X[:, 1] > 0).astype(int)
+    model = xgb.XGBClassifier(n_estimators=10, max_depth=3, random_state=0)
+    model.fit(X, y)
+    booster = model.get_booster()
+    booster.feature_names = list(FEATURE_NAMES)
+
+    out = global_shap(booster, X)
+    assert set(out) == set(FEATURE_NAMES)
+    assert all(value >= 0.0 for value in out.values())
+    assert out[FEATURE_NAMES[1]] == max(out.values())
+
+
+def test_the_shipped_threshold_is_only_kept_when_it_meets_the_fpr_target():
+    from training.research.export_bundle import DEFAULT_THRESHOLD, choose_threshold
+
+    rng = np.random.default_rng(0)
+    y = np.array([0] * 4000 + [1] * 60)
+    clean = np.concatenate([rng.beta(1, 40, 4000), rng.beta(20, 1, 60)])
+    kept = choose_threshold(y, clean)
+    assert kept["threshold"] == DEFAULT_THRESHOLD
+    assert kept["target_met"] and kept["val_fpr"] <= kept["target_fpr"]
+
+    # A model whose 0.5 cut is far too loose must not ship 0.5.
+    loose = np.concatenate([rng.uniform(0.4, 1.0, 4000), rng.uniform(0.6, 1.0, 60)])
+    tuned = choose_threshold(y, loose)
+    assert tuned["threshold"] != DEFAULT_THRESHOLD
+    assert "default_rejected" in tuned
