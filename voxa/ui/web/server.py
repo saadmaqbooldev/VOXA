@@ -23,6 +23,7 @@ bytes is the honest web idiom, and the temp copy is deleted immediately.
 
 from __future__ import annotations
 
+import json
 import shutil
 import tempfile
 from collections.abc import Iterator
@@ -75,14 +76,65 @@ def create_app(db_path: Path | None = None, service_factory=None) -> FastAPI:
 
     @app.get("/api/version")
     def version() -> dict:
-        from voxa.core.features.spec import FEATURE_COUNT, FEATURE_SPEC_VERSION
+        """Everything the interface needs that is not in a scan payload.
+
+        The web UI is forbidden from hardcoding any metric, threshold, bundle version or
+        feature name: the moment a new bundle is exported, a hardcoded interface starts
+        lying. So the model card, the abstain band and the reproducibility panel are all
+        driven from here, and this endpoint reads the bundle's own manifest rather than
+        restating anything.
+
+        The manifest is read as JSON instead of through `ModelRegistry` deliberately:
+        this endpoint must stay cheap enough to call on page load, and loading the
+        registry would deserialise XGBoost, TabNet, the preprocessor and the SHAP
+        explainer to answer a question about metadata.
+        """
+        from voxa.core.features.spec import FEATURE_COUNT, FEATURE_NAMES, FEATURE_SPEC_VERSION
         from voxa.core.models.scan_result import SCAN_RESULT_SCHEMA_VERSION
 
-        return {
+        payload: dict[str, Any] = {
             "feature_spec_version": FEATURE_SPEC_VERSION,
             "feature_count": FEATURE_COUNT,
+            "feature_names": list(FEATURE_NAMES),
             "scan_result_schema_version": SCAN_RESULT_SCHEMA_VERSION,
+            "max_file_size_mb": settings.max_file_size_mb,
+            "accepted_suffixes": list(ACCEPTED_SUFFIXES),
+            "bundle": None,
         }
+
+        manifest_path = Path(settings.models_dir) / settings.bundle_manifest
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            # A missing or unreadable manifest is reported as `bundle: null` rather
+            # than raising: the interface can still scan, and a model card that says
+            # "unavailable" is better than a page that will not load at all.
+            return payload
+
+        evaluation = manifest.get("evaluation") or {}
+        payload["bundle"] = {
+            "version": manifest.get("bundle_version"),
+            "manifest_name": settings.bundle_manifest,
+            "created_at": manifest.get("created_at"),
+            "training_data_tag": manifest.get("training_data_tag"),
+            "label_definition": manifest.get("label_definition"),
+            "supersedes": manifest.get("supersedes"),
+            "feature_spec_version": manifest.get("feature_spec_version"),
+            "preprocessor_fit_samples": manifest.get("preprocessor_fit_samples"),
+            "caveat": manifest.get("caveat"),
+            "threshold": evaluation.get("threshold"),
+            "evaluation": evaluation,
+            # Stated as data, not prose in the page, so it cannot drift from
+            # docs/limitations.md without this list being edited.
+            "not_trained_on": [
+                "ransomware families absent from the training set "
+                "(see the unseen-family and family-disjoint figures in "
+                "docs/research_results.md)",
+                "non-PE files: scripts, documents, archives, Linux or macOS binaries",
+                "runtime behaviour of any kind; VOXA never executes the file",
+            ],
+        }
+        return payload
 
     @app.post("/api/scan")
     # B008 is suppressed rather than worked around: `File(...)` in a default is

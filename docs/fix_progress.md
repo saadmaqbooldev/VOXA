@@ -2539,3 +2539,92 @@ The block that said the results "cannot currently be reproduced from a clean che
 now names **`b7490bf`** and states the two real qualifications instead: `models/` is
 gitignored so the bundle must be re-exported (~85 min), and `data/` is excluded so the
 EMBER archive must be present.
+
+---
+
+## Phase 6 — web UI rebuilt (2026-12-10)
+
+Base commit `64e0d2c`. Suite **845 passed, 1 xfailed** after the rebuild (was 835: +10
+web guard tests).
+
+### `/api/version` extended, because the UI was not allowed to know anything itself
+
+The old endpoint returned three strings and nothing about the bundle, so a model card
+would have had to hardcode its own contents. It now reads the loaded bundle's **own
+manifest** and returns `version`, `created_at`, `training_data_tag`, `label_definition`,
+`supersedes`, `threshold`, the full `evaluation` block, the recorded `caveat`, the feature
+names, the upload limit and the accepted suffixes.
+
+Two decisions worth recording:
+
+- **The manifest is read as JSON, not through `ModelRegistry`.** This endpoint is called
+  on page load; going through the registry would deserialise XGBoost, TabNet, the
+  preprocessor and the SHAP explainer to answer a question about metadata.
+- **A missing manifest returns `bundle: null` rather than raising.** The interface can
+  still scan without a model card, and a card that says "unavailable" beats a page that
+  will not load.
+
+`not_trained_on` is returned as **data** rather than written as prose in the page, so it
+cannot drift away from `docs/limitations.md` without this list being edited.
+
+### The page
+
+`voxa/ui/web/static/index.html`, rebuilt as a single file with **zero external
+references** — no CDN, no webfont, no build step. VOXA is air-gapped-capable (FR-7) and an
+interface that fetches a stylesheet would break that guarantee quietly: the page still
+renders, just slightly wrong, on a machine with no route to the internet.
+
+All five approved differentiators are built:
+
+1. **Evasion panel.** Appends 64 KB to 8 MB of zero or random bytes to the scanned file
+   **in the browser** and rescans, then shows before/after side by side. No server
+   endpoint and no file written anywhere — the padded blob exists only for the duration of
+   the upload, so `docs/safe_handling.md` is untouched. The honest wording was the hard
+   part: when the verdict does **not** flip the panel says so, and says the weakness is a
+   property of the feature set rather than of that one result.
+2. **Explainability-first verdict.** A SHAP waterfall using each entry's `rendered_text`,
+   with sign-coloured bars, shown above the raw scores rather than below them.
+3. **Abstain band.** Three states. The third is labelled on screen as **the interface's**,
+   not the model's: the model emits two verdicts, and the band is a presentation choice
+   around the manifest's threshold. Inventing a model output would be worse than not
+   having one.
+4. **Model card.** Rendered entirely from the manifest, with "what this model was *not*
+   trained on" given its own panel.
+5. **Reproducibility surface.** Each shown quantity is listed beside the command that
+   produces it, and the panel ends by stating that the headline figures are random-split
+   numbers and that unseen-family performance is substantially lower.
+
+### `tests/unit/test_web_ui_no_hardcoded_metrics.py` — 10 tests
+
+The rebuild's hard rules are the kind a reviewer cannot enforce by reading the page once,
+so they are tested against the **shipped asset**, not a fixture:
+
+- no `evaluation` metric from the manifest appears in the page at 2-6 decimal places;
+- the bundle version and training-data tag do not appear;
+- no frozen feature name appears;
+- the threshold does not appear in any context that reads as a threshold;
+- no absolute URL, no `cdn.`/`googleapis`/`unpkg`/`jsdelivr`/`@import url(`;
+- the static directory ships only `index.html`;
+- and — so the bans cannot be satisfied by a page that shows nothing — the page **must**
+  call `/api/version`, `/api/scan` and `/api/history`, and must read the model-card
+  fields by name.
+
+**The guards were meta-tested rather than assumed.** Checked against a synthetic page
+containing `0.9888` and `bundle_v3` and a CDN `<link>`: the metric check reports
+`pr_auc=0.9888`, the version check fires, and the URL check fires.
+
+**One false positive found and fixed properly.** The feature-name check first failed on
+`characteristics`, which is both a frozen feature *and* a fragment of
+`suspicious_characteristics` — a `ScanResult` field the page is required to read. A
+substring match cannot tell them apart and would have forced the page to stop reading a
+legitimate field. Now matched on identifier boundaries.
+
+### Gap this exposed, recorded not closed
+
+**There were no tests for the web interface at all** before this — `create_app` had zero
+coverage. These 10 cover the static asset only; the endpoints remain untested because
+`starlette.testclient` requires `httpx`, which is not in `requirements.lock`. Adding a
+dependency to test an interface is a decision for the operator, not a cleanup commit. The
+`/api/version` change was therefore verified by calling the route's endpoint function
+directly, which confirmed `bundle_v3`, threshold `0.5` and `pr_auc 0.988801594740887`
+reaching the payload.

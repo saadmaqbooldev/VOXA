@@ -1,394 +1,782 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VOXA</title>
+<!--
+  Deliberately a single file with ZERO external references: no CDN, no webfont, no
+  build step. VOXA is an offline, air-gapped-capable tool (FR-7), and an interface
+  that fetches a stylesheet from the internet would quietly break that guarantee.
+
+  Second hard rule, enforced by tests/unit/test_web_ui_no_hardcoded_metrics.py: no
+  metric, threshold, bundle version or feature name is written into this file. All of
+  it arrives from /api/version and the scan payload. A hardcoded interface starts
+  lying the moment a new bundle is exported, and this project has exported three.
+-->
 <style>
-  :root {
-    --bg: #f5f7f8;
-    --surface: #ffffff;
-    --sunk: #eceff1;
-    --fg: #15191c;
-    --dim: #566066;
-    --faint: #8a959b;
-    --rule: #d6dcdf;
-    --accent: #0b6e8f;
-    --crit: #b3261e;  /* VOXA's own verdict palette, from voxa/ui/gui/theme.py */
-    --warn: #8a5a00;
-    --ok: #1b6b3a;
-    --crit-wash: #fce8e6;
-    --warn-wash: #fef7e0;
-    --ok-wash: #e6f4ea;
-    --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0f1316; --surface: #171c20; --sunk: #11161a;
-      --fg: #e7ecef; --dim: #9aa6ad; --faint: #6c777e; --rule: #2a3236;
-      --accent: #3fb0d4; --crit: #f08a82; --warn: #e0b254; --ok: #6fc98f;
-      --crit-wash: #2d1614; --warn-wash: #2b2209; --ok-wash: #11261a;
-      color-scheme: dark;
-    }
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--bg); color: var(--fg);
-    font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
-  }
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 24px 20px 60px; }
-  header { border-bottom: 2px solid var(--fg); padding-bottom: 14px; margin-bottom: 20px; }
-  h1 { margin: 0; font-size: 26px; letter-spacing: -0.01em; }
-  .sub { color: var(--dim); font-size: 13.5px; margin-top: 5px; }
-  .ver { font-family: var(--mono); font-size: 11px; color: var(--faint); margin-top: 6px; }
-
-  nav { display: flex; gap: 4px; margin-bottom: 18px; }
-  nav button {
-    font: inherit; font-size: 14px; padding: 7px 16px; cursor: pointer;
-    background: transparent; color: var(--dim);
-    border: 1px solid transparent; border-bottom: 2px solid transparent;
-  }
-  nav button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); font-weight: 600; }
-
-  #drop {
-    border: 2px dashed var(--rule); border-radius: 8px; background: var(--sunk);
-    padding: 36px 20px; text-align: center; cursor: pointer; color: var(--dim);
-    transition: border-color .12s, background .12s;
-  }
-  #drop.over { border-color: var(--accent); background: var(--surface); }
-  #drop strong { color: var(--fg); display: block; margin-bottom: 4px; font-size: 15px; }
-  #drop span { font-size: 13px; }
-
-  .row { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
-  .row .grow { flex: 1 1 200px; min-width: 0; color: var(--dim); font-size: 13.5px; word-break: break-all; }
-  button.primary {
-    font: inherit; font-weight: 600; padding: 8px 20px; cursor: pointer;
-    background: var(--accent); color: #fff; border: none; border-radius: 4px;
-  }
-  button.primary:disabled { opacity: .45; cursor: not-allowed; }
-  input[type=search], select {
-    font: inherit; padding: 7px 10px; border: 1px solid var(--rule);
-    background: var(--surface); color: var(--fg); border-radius: 4px;
-  }
-  input[type=search] { flex: 1 1 240px; min-width: 0; }
-
-  .msg { margin-top: 14px; padding: 11px 14px; border-left: 4px solid var(--crit);
-         background: var(--crit-wash); color: var(--crit); font-size: 13.5px; }
-  .msg.info { border-left-color: var(--accent); background: var(--sunk); color: var(--dim); }
-
-  .badge {
-    margin-top: 18px; padding: 16px; border-radius: 6px; text-align: center;
-    font-size: 24px; font-weight: 700; letter-spacing: .04em; border: 2px solid;
-  }
-  .v-ransomware { color: var(--crit); background: var(--crit-wash); border-color: var(--crit); }
-  .v-benign     { color: var(--ok);   background: var(--ok-wash);   border-color: var(--ok); }
-  .v-error      { color: var(--warn); background: var(--warn-wash); border-color: var(--warn); }
-
-  .fname { margin-top: 10px; font-weight: 600; }
-  .gauge { margin-top: 12px; }
-  .gauge .track { position: relative; height: 18px; background: var(--sunk);
-                  border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; }
-  .gauge .fill { height: 100%; }
-  .gauge .tick { position: absolute; top: -4px; bottom: -4px; width: 2px;
-                 background: var(--faint); }
-  .gauge .labels { display: flex; justify-content: space-between;
-                   font-size: 11px; color: var(--faint); margin-top: 4px; font-family: var(--mono); }
-
-  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
-  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--rule); }
-  th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em;
-       color: var(--faint); border-bottom: 1px solid var(--faint); }
-  td.n { font-family: var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
-  .scroll { overflow-x: auto; margin-top: 10px; }
-  tr.click { cursor: pointer; }
-  tr.click:hover td { background: var(--sunk); }
-
-  .scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 1px; background: var(--rule); border: 1px solid var(--rule); margin-top: 14px; }
-  .scores div { background: var(--surface); padding: 10px 12px; min-width: 0; }
-  .scores .k { font-size: 11.5px; color: var(--faint); }
-  .scores .v { font-family: var(--mono); font-size: 18px; margin-top: 2px; }
-
-  h2 { font-size: 15px; margin: 22px 0 8px; }
-  .shap { display: grid; grid-template-columns: auto 130px 1fr; gap: 7px 12px; align-items: center; }
-  .shap .nm { font-family: var(--mono); font-size: 12px; text-align: right; }
-  .shap .bar { position: relative; height: 15px; }
-  .shap .bar i { position: absolute; top: 0; height: 100%; }
-  .shap .bar .mid { position: absolute; left: 50%; top: -2px; bottom: -2px;
-                    width: 1px; background: var(--rule); }
-  .shap .tx { font-size: 12.5px; color: var(--dim); }
-
-  ul.rules { margin: 6px 0 0; padding-left: 20px; font-size: 13.5px; color: var(--dim); }
-  ul.rules li { margin-bottom: 4px; }
-  details { margin-top: 16px; }
-  summary { cursor: pointer; font-weight: 600; font-size: 13.5px; color: var(--dim); }
-  .prov { margin-top: 16px; font-family: var(--mono); font-size: 11px;
-          color: var(--faint); word-break: break-all; line-height: 1.7; }
-  footer { margin-top: 32px; border-top: 1px solid var(--rule); padding-top: 12px;
-           font-size: 12.5px; color: var(--faint); }
-  .stats { font-family: var(--mono); font-size: 12px; color: var(--dim); margin-top: 10px; }
-  .hidden { display: none !important; }
-  .spin { display: inline-block; width: 13px; height: 13px; border: 2px solid var(--rule);
-          border-top-color: var(--accent); border-radius: 50%; animation: s .7s linear infinite;
-          vertical-align: -2px; margin-right: 7px; }
-  @keyframes s { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+:root {
+  --bg: #0d1117; --panel: #161b22; --panel-2: #1c2128; --line: #30363d;
+  --text: #e6edf3; --muted: #8b949e; --accent: #58a6ff;
+  --danger: #f85149; --warn: #d29922; --ok: #3fb950;
+  --radius: 10px; --mono: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+:root[data-theme="light"] {
+  --bg: #ffffff; --panel: #f6f8fa; --panel-2: #eaeef2; --line: #d0d7de;
+  --text: #1f2328; --muted: #636c76; --accent: #0969da;
+  --danger: #cf222e; --warn: #9a6700; --ok: #1a7f37;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: var(--sans); font-size: 15px; line-height: 1.55;
+}
+header {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--panel);
+}
+.brand { font-weight: 700; font-size: 18px; letter-spacing: .5px; }
+.brand span { color: var(--accent); }
+.spacer { flex: 1; }
+.pill {
+  font-family: var(--mono); font-size: 12px; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px;
+}
+button {
+  font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--panel-2); color: var(--text); padding: 8px 14px;
+}
+button:hover { border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+.tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+.tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); }
+.panel {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 16px; margin-bottom: 16px;
+}
+.panel h2 { margin: 0 0 4px; font-size: 15px; }
+.panel .sub { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+.drop {
+  border: 2px dashed var(--line); border-radius: var(--radius);
+  padding: 34px 16px; text-align: center; color: var(--muted);
+}
+.drop.over { border-color: var(--accent); color: var(--accent); }
+.verdict-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.verdict {
+  font-size: 26px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+}
+.v-ransomware { color: var(--danger); }
+.v-benign { color: var(--ok); }
+.v-abstain { color: var(--warn); }
+.v-error { color: var(--muted); }
+.band { margin: 16px 0 6px; }
+.band-track {
+  position: relative; height: 26px; border-radius: 6px; border: 1px solid var(--line);
+  background: linear-gradient(90deg, var(--ok) 0%, var(--warn) 50%, var(--danger) 100%);
+  opacity: .85;
+}
+.band-zone {
+  position: absolute; top: 0; bottom: 0; background: rgba(0,0,0,.45);
+  border-left: 1px solid #fff4; border-right: 1px solid #fff4;
+}
+.band-marker {
+  position: absolute; top: -6px; bottom: -6px; width: 3px; background: var(--text);
+  box-shadow: 0 0 0 1px var(--bg);
+}
+.band-scale {
+  display: flex; justify-content: space-between;
+  font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 4px;
+}
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+td.num, th.num { text-align: right; font-family: var(--mono); }
+.wf-row { display: grid; grid-template-columns: 1fr 120px; gap: 10px; align-items: center; }
+.wf-bar { position: relative; height: 20px; background: var(--panel-2); border-radius: 4px; }
+.wf-fill { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.wf-mid { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--line); }
+.kv { display: grid; grid-template-columns: 210px 1fr; gap: 6px 14px; font-size: 14px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; font-family: var(--mono); word-break: break-word; }
+code, .mono { font-family: var(--mono); font-size: 13px; }
+.note {
+  border-left: 3px solid var(--warn); background: var(--panel-2);
+  padding: 10px 12px; border-radius: 0 6px 6px 0; font-size: 13px; color: var(--muted);
+}
+.note strong { color: var(--text); }
+.err { border-left-color: var(--danger); }
+.hidden { display: none !important; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+input[type="text"], select {
+  font: inherit; background: var(--panel-2); color: var(--text);
+  border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px;
+}
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 760px) { .grid2, .kv { grid-template-columns: 1fr; } }
+.spin { color: var(--muted); font-size: 14px; }
+ul.tight { margin: 6px 0 0; padding-left: 18px; }
+ul.tight li { margin-bottom: 4px; }
 </style>
 </head>
 <body>
-<div class="wrap">
 
-  <header>
-    <h1>VOXA</h1>
-    <div class="sub">Pre-execution ransomware triage &mdash; analysed locally, never executed.</div>
-    <div class="ver" id="ver"></div>
-  </header>
+<header>
+  <div class="brand">VO<span>X</span>A</div>
+  <div class="pill" id="pill-bundle">bundle: …</div>
+  <div class="pill" id="pill-spec">spec: …</div>
+  <div class="spacer"></div>
+  <button id="theme-toggle" title="Toggle theme">◐</button>
+</header>
 
-  <nav>
-    <button id="tab-scan" aria-selected="true">Scan</button>
-    <button id="tab-hist" aria-selected="false">History</button>
-  </nav>
+<main>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="scan">Scan</button>
+    <button role="tab" aria-selected="false" data-tab="history">History</button>
+    <button role="tab" aria-selected="false" data-tab="model">Model card</button>
+    <button role="tab" aria-selected="false" data-tab="repro">Reproducibility</button>
+  </div>
 
-  <!-- ───────────── scan ───────────── -->
-  <section id="pane-scan">
-    <div id="drop">
-      <strong>Drop a Windows .exe or .dll here</strong>
-      <span>or click to choose a file</span>
+  <!-- ============ SCAN ============ -->
+  <section id="tab-scan">
+    <div class="panel">
+      <h2>Analyse a Windows executable</h2>
+      <p class="sub" id="upload-sub">Static analysis only — the file is never executed.</p>
+      <div class="drop" id="drop">
+        <div>Drop a file here, or <button id="pick">choose a file</button></div>
+        <input type="file" id="file" class="hidden">
+      </div>
+      <div id="scan-status" class="spin hidden"></div>
+      <div id="scan-error" class="note err hidden"></div>
     </div>
-    <input type="file" id="picker" accept=".exe,.dll" class="hidden">
 
-    <div class="row">
-      <div class="grow" id="chosen">No file selected.</div>
-      <button class="primary" id="go" disabled>Scan</button>
+    <div id="result" class="hidden">
+      <!-- verdict + abstain band -->
+      <div class="panel">
+        <div class="verdict-head">
+          <div class="verdict" id="r-verdict">—</div>
+          <div class="mono" id="r-file"></div>
+        </div>
+        <div class="band">
+          <div class="band-track">
+            <div class="band-zone" id="band-zone"></div>
+            <div class="band-marker" id="band-marker"></div>
+          </div>
+          <div class="band-scale"><span>0.0</span><span id="band-thr"></span><span>1.0</span></div>
+        </div>
+        <div class="note" id="band-note"></div>
+      </div>
+
+      <!-- explainability first -->
+      <div class="panel">
+        <h2>Why — feature attributions</h2>
+        <p class="sub">
+          SHAP values for this file. Bars to the right push the score toward ransomware;
+          bars to the left push it toward benign.
+        </p>
+        <div id="waterfall"></div>
+        <div id="chars" class="note hidden"></div>
+      </div>
+
+      <!-- evasion -->
+      <div class="panel">
+        <h2>Evasion check</h2>
+        <p class="sub">
+          This model's verdict is dominated by size-related features. Appending bytes to a
+          file changes those features without changing a single instruction it would run.
+          This button does exactly that, in your browser, and rescans the result.
+        </p>
+        <div class="row">
+          <label for="pad-kb">Append</label>
+          <select id="pad-kb">
+            <option value="64">64 KB</option>
+            <option value="512">512 KB</option>
+            <option value="2048" selected>2 MB</option>
+            <option value="8192">8 MB</option>
+          </select>
+          <label for="pad-mode">of</label>
+          <select id="pad-mode">
+            <option value="zero">zero bytes</option>
+            <option value="random">random bytes</option>
+          </select>
+          <button id="pad-run" class="primary">Append and rescan</button>
+        </div>
+        <div id="pad-status" class="spin hidden"></div>
+        <div id="pad-result" class="hidden" style="margin-top:14px"></div>
+      </div>
+
+      <!-- raw detail -->
+      <div class="panel">
+        <h2>Scan detail</h2>
+        <dl class="kv" id="r-detail"></dl>
+      </div>
+
+      <div class="panel">
+        <h2>Extracted features</h2>
+        <p class="sub" id="feat-sub"></p>
+        <table><thead><tr><th>Feature</th><th class="num">Value</th></tr></thead>
+        <tbody id="r-features"></tbody></table>
+      </div>
     </div>
-
-    <div id="msg" class="msg hidden"></div>
-    <div id="result" class="hidden"></div>
   </section>
 
-  <!-- ───────────── history ───────────── -->
-  <section id="pane-hist" class="hidden">
-    <div class="row">
-      <input type="search" id="q" placeholder="Search by file name, or paste a full SHA-256">
-      <select id="filter">
-        <option value="">Any verdict</option>
-        <option value="ransomware">Ransomware</option>
-        <option value="benign">Benign</option>
-        <option value="error">Could not scan</option>
-      </select>
+  <!-- ============ HISTORY ============ -->
+  <section id="tab-history" class="hidden">
+    <div class="panel">
+      <h2>Scan history</h2>
+      <div class="row" style="margin-bottom:12px">
+        <input type="text" id="h-search" placeholder="file name or SHA-256">
+        <select id="h-verdict">
+          <option value="">all verdicts</option>
+          <option value="ransomware">ransomware</option>
+          <option value="benign">benign</option>
+          <option value="error">error</option>
+        </select>
+        <button id="h-refresh">Refresh</button>
+      </div>
+      <table>
+        <thead><tr>
+          <th>File</th><th>Verdict</th><th class="num">Confidence</th>
+          <th>Bundle</th><th>Scanned</th>
+        </tr></thead>
+        <tbody id="h-rows"></tbody>
+      </table>
+      <div id="h-empty" class="spin hidden">No scans recorded yet.</div>
     </div>
-    <div class="stats" id="stats"></div>
-    <div class="scroll"><table id="htable">
-      <thead><tr><th>Scanned</th><th>File</th><th>Verdict</th><th>Conf.</th>
-                 <th>XGBoost</th><th>TabNet</th><th>Size</th></tr></thead>
-      <tbody></tbody>
-    </table></div>
   </section>
 
-  <footer>
-    VOXA is a research tool for pre-execution triage, not a replacement for commercial
-    antivirus. A benign verdict is not a guarantee. Files are analysed on this machine
-    and are not uploaded anywhere.
-  </footer>
-</div>
+  <!-- ============ MODEL CARD ============ -->
+  <section id="tab-model" class="hidden">
+    <div class="panel">
+      <h2>Model card</h2>
+      <p class="sub">Read from the loaded bundle's own manifest. Nothing here is typed into the page.</p>
+      <dl class="kv" id="m-core"></dl>
+    </div>
+    <div class="panel">
+      <h2>Measured performance</h2>
+      <p class="sub" id="m-eval-sub"></p>
+      <table><thead><tr><th>Metric</th><th class="num">Value</th></tr></thead>
+      <tbody id="m-eval"></tbody></table>
+      <div class="note" id="m-caveat" style="margin-top:14px"></div>
+    </div>
+    <div class="panel">
+      <h2>What this model was <em>not</em> trained on</h2>
+      <p class="sub">The most useful part of a model card is the part that limits it.</p>
+      <ul class="tight" id="m-not"></ul>
+    </div>
+  </section>
+
+  <!-- ============ REPRODUCIBILITY ============ -->
+  <section id="tab-repro" class="hidden">
+    <div class="panel">
+      <h2>Where these numbers come from</h2>
+      <p class="sub">
+        Every figure this interface shows is produced by a command in the repository, not
+        copied into the page. Run any of them to regenerate the number beside it.
+      </p>
+      <table>
+        <thead><tr><th>Shown here</th><th>Produced by</th></tr></thead>
+        <tbody>
+          <tr><td>Dataset counts and family table</td>
+              <td><code>python -m training.data.ember_ransomware --stage curate</code></td></tr>
+          <tr><td>Split scenarios</td>
+              <td><code>python -m training.research.dataset</code></td></tr>
+          <tr><td>Ensemble comparison and weight</td>
+              <td><code>python -m training.research.stage_c</code></td></tr>
+          <tr><td>Results across seeds, statistics, SHAP</td>
+              <td><code>python -m training.research.stage_d</code></td></tr>
+          <tr><td>The model card's metrics</td>
+              <td><code>python -m training.research.export_bundle</code></td></tr>
+          <tr><td>Everything, end to end</td>
+              <td><code>python -m training.run_research_experiments</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <h2>Read before quoting any number</h2>
+      <ul class="tight">
+        <li><code>docs/research_results.md</code> — the full result set, the statistical
+            tests, and a list of what is still not measured.</li>
+        <li><code>docs/limitations.md</code> — what this tool cannot do, with the
+            measurement behind each claim.</li>
+        <li><code>docs/family_mapping.md</code> — how a sample is labelled ransomware.</li>
+      </ul>
+      <div class="note" style="margin-top:12px">
+        <strong>The headline accuracy is not the accuracy on an unknown family.</strong>
+        The model card's figures are measured on a random split, where families in the
+        test set also appear in training. Performance on families held out entirely is
+        substantially lower, and that figure is in <code>docs/research_results.md</code>.
+      </div>
+    </div>
+  </section>
+</main>
 
 <script>
-const $ = (s) => document.querySelector(s);
-const WORD = { ransomware: "RANSOMWARE", benign: "BENIGN", error: "COULD NOT SCAN" };
-let chosen = null, threshold = 0.7358;
+"use strict";
 
-function esc(s) {
-  return String(s ?? "").replace(/[&<>"']/g, (c) =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
-function size(b) {
-  if (b < 1024) return b + " B";
-  if (b < 1048576) return (b / 1024).toFixed(1) + " KB";
-  return (b / 1048576).toFixed(1) + " MB";
-}
-function show(text, kind) {
-  const m = $("#msg");
-  m.className = "msg" + (kind === "info" ? " info" : "");
-  m.innerHTML = text;
-  m.classList.remove("hidden");
-}
-function hideMsg() { $("#msg").classList.add("hidden"); }
+// ---------------------------------------------------------------------------
+// State. `meta` is whatever /api/version returned; the interface renders from it
+// and never substitutes a default for a missing value, because a plausible
+// default is indistinguishable from a real measurement once it is on screen.
+// ---------------------------------------------------------------------------
+let meta = null;
+let lastScan = null;
+let lastFile = null;
 
-/* ---------- tabs ---------- */
-function tab(which) {
-  const scan = which === "scan";
-  $("#tab-scan").setAttribute("aria-selected", scan);
-  $("#tab-hist").setAttribute("aria-selected", !scan);
-  $("#pane-scan").classList.toggle("hidden", !scan);
-  $("#pane-hist").classList.toggle("hidden", scan);
-  if (!scan) loadHistory();
-}
-$("#tab-scan").onclick = () => tab("scan");
-$("#tab-hist").onclick = () => tab("hist");
+const $ = (id) => document.getElementById(id);
+const fmt = (v, dp = 4) => (typeof v === "number" && isFinite(v) ? v.toFixed(dp) : "—");
+const pct = (v) => (typeof v === "number" && isFinite(v) ? (v * 100).toFixed(2) + "%" : "—");
 
-/* ---------- file choosing ---------- */
-const drop = $("#drop"), picker = $("#picker");
-drop.onclick = () => picker.click();
-drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
-drop.ondragleave = () => drop.classList.remove("over");
-drop.ondrop = (e) => {
-  e.preventDefault(); drop.classList.remove("over");
-  if (e.dataTransfer.files.length > 1) return show("Drop one file at a time.");
-  if (e.dataTransfer.files[0]) pick(e.dataTransfer.files[0]);
-};
-picker.onchange = () => picker.files[0] && pick(picker.files[0]);
+function text(el, value) { el.textContent = value === null || value === undefined ? "—" : String(value); }
 
-function pick(file) {
-  if (!/\.(exe|dll)$/i.test(file.name)) {
-    return show(esc(file.name) + " is not a .exe or .dll. VOXA analyses Windows executables only.");
-  }
-  chosen = file;
-  hideMsg();
-  $("#chosen").textContent = file.name + "  (" + size(file.size) + ")";
-  $("#go").disabled = false;
+function bytes(n) {
+  if (typeof n !== "number") return "—";
+  const u = ["B", "KB", "MB", "GB"];
+  let i = 0, v = n;
+  while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+  return (i === 0 ? v : v.toFixed(1)) + " " + u[i];
 }
 
-/* ---------- scanning ---------- */
-$("#go").onclick = async () => {
-  if (!chosen) return;
-  $("#go").disabled = true;
-  $("#result").classList.add("hidden");
-  show('<span class="spin"></span>Analysing&hellip; the first scan of a session also loads the models, which takes a few seconds.', "info");
+// ---------------------------------------------------------------------------
+// Theme
+// ---------------------------------------------------------------------------
+(function theme() {
+  let saved = null;
+  try { saved = localStorage.getItem("voxa-theme"); } catch (e) { /* private mode */ }
+  if (saved) document.documentElement.dataset.theme = saved;
+  $("theme-toggle").addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("voxa-theme", next); } catch (e) { /* ignore */ }
+  });
+})();
 
-  const body = new FormData();
-  body.append("file", chosen);
+// ---------------------------------------------------------------------------
+// Tabs
+// ---------------------------------------------------------------------------
+document.querySelectorAll('.tabs [role="tab"]').forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll('.tabs [role="tab"]').forEach((b) =>
+      b.setAttribute("aria-selected", String(b === btn)));
+    ["scan", "history", "model", "repro"].forEach((name) =>
+      $("tab-" + name).classList.toggle("hidden", name !== btn.dataset.tab));
+    if (btn.dataset.tab === "history") loadHistory();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Metadata
+// ---------------------------------------------------------------------------
+async function loadMeta() {
   try {
-    const res = await fetch("/api/scan", { method: "POST", body });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || "The scan failed.");
-    hideMsg();
-    render(data);
-  } catch (err) {
-    show(esc(err.message));
-  } finally {
-    $("#go").disabled = false;
-  }
-};
-
-/* ---------- rendering a result ---------- */
-function render(r) {
-  const el = $("#result");
-  const err = r.verdict === "error";
-  let h = `<div class="badge v-${esc(r.verdict)}">${WORD[r.verdict] || esc(r.verdict)}</div>`;
-  h += `<div class="fname">${esc(r.file_name)} &mdash; ${size(r.file_size)}</div>`;
-
-  if (err) {
-    h += `<div class="msg" style="margin-top:12px">${esc(r.error_message || "This file could not be analyzed.")}</div>`;
-  } else {
-    const pct = (r.ensemble_confidence * 100).toFixed(1);
-    const colour = r.verdict === "ransomware" ? "var(--crit)" : "var(--ok)";
-    h += `<div class="gauge">
-            <div class="track">
-              <div class="fill" style="width:${pct}%;background:${colour}"></div>
-              <div class="tick" style="left:${(threshold * 100).toFixed(1)}%"></div>
-            </div>
-            <div class="labels"><span>calibrated confidence ${pct}%</span>
-            <span>threshold ${threshold.toFixed(2)}</span></div>
-          </div>`;
-    h += `<div class="scores">
-            <div><div class="k">XGBoost</div><div class="v">${r.xgb_probability.toFixed(4)}</div></div>
-            <div><div class="k">TabNet</div><div class="v">${r.tabnet_probability.toFixed(4)}</div></div>
-            <div><div class="k">Ensemble</div><div class="v">${r.ensemble_confidence.toFixed(4)}</div></div>
-            <div><div class="k">Agreement</div><div class="v" style="font-size:13px">${r.models_agreed ? "models agree" : "DISAGREE"}</div></div>
-          </div>`;
-  }
-
-  if (r.explanations && r.explanations.length) {
-    const scale = Math.max(...r.explanations.map((e) => Math.abs(e.attribution_value))) || 1;
-    h += `<h2>Why this verdict</h2><div class="shap">`;
-    for (const e of r.explanations) {
-      const frac = (Math.abs(e.attribution_value) / scale) * 50;
-      const pos = e.attribution_value >= 0;
-      const bar = pos
-        ? `<i style="left:50%;width:${frac}%;background:var(--crit)"></i>`
-        : `<i style="right:50%;width:${frac}%;background:var(--ok)"></i>`;
-      h += `<div class="nm">${e.rank}. ${esc(e.feature_name)}</div>
-            <div class="bar"><span class="mid"></span>${bar}</div>
-            <div class="tx">${esc(e.rendered_text)}</div>`;
-    }
-    h += `</div><div class="prov">Bars right of centre pushed the score toward ransomware, left toward benign.</div>`;
-  }
-
-  h += `<h2>Suspicious characteristics</h2>`;
-  h += (r.suspicious_characteristics && r.suspicious_characteristics.length)
-    ? `<ul class="rules">${r.suspicious_characteristics.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>`
-    : `<div class="tx" style="color:var(--faint);font-size:13.5px">None of the heuristics fired &mdash; which is not the same as &ldquo;safe&rdquo;.</div>`;
-
-  const feats = Object.entries(r.features || {});
-  if (feats.length) {
-    h += `<details><summary>All ${feats.length} extracted features</summary>
-            <div class="scroll"><table><thead><tr><th>#</th><th>Feature</th><th>Value</th></tr></thead><tbody>`;
-    feats.forEach(([k, v], i) => {
-      const sentinel = (k === "mean_section_entropy" || k === "max_section_entropy") && v === -1;
-      const shown = sentinel ? "n/a (no sections)" : (Number.isInteger(v) ? v : v.toFixed(4));
-      h += `<tr><td class="n" style="color:var(--faint)">${i}</td><td style="font-family:var(--mono);font-size:12px">${esc(k)}</td><td class="n">${esc(shown)}</td></tr>`;
-    });
-    h += `</tbody></table></div></details>`;
-  }
-
-  h += `<div class="prov">SHA-256 ${esc(r.sha256 || "unavailable")}<br>
-        Scanned ${esc((r.scanned_at || "").replace("T", " ").slice(0, 19))} &middot;
-        ${Math.round(r.duration_ms)} ms &middot; models ${esc(r.model_version)} &middot;
-        feature spec ${esc(r.spec_version)}</div>`;
-
-  el.innerHTML = h;
-  el.classList.remove("hidden");
-}
-
-/* ---------- history ---------- */
-let timer = null;
-$("#q").oninput = () => { clearTimeout(timer); timer = setTimeout(loadHistory, 180); };
-$("#filter").onchange = loadHistory;
-
-async function loadHistory() {
-  const q = new URLSearchParams();
-  if ($("#q").value.trim()) q.set("search", $("#q").value.trim());
-  if ($("#filter").value) q.set("verdict", $("#filter").value);
-  const [rows, stats] = await Promise.all([
-    fetch("/api/history?" + q).then((r) => r.json()),
-    fetch("/api/statistics").then((r) => r.json()),
-  ]);
-
-  $("#stats").textContent =
-    `${rows.length} shown of ${stats.scans} scan(s) · ${stats.detections} detection(s) · ` +
-    `${stats.failures} failed` +
-    (stats.scans > stats.failures
-      ? ` · average confidence ${(stats.average_confidence * 100).toFixed(1)}% (scored files only)`
-      : "");
-
-  const body = $("#htable").querySelector("tbody");
-  if (!rows.length) {
-    body.innerHTML = `<tr><td colspan="7" style="color:var(--faint)">No scans yet.</td></tr>`;
+    const res = await fetch("/api/version");
+    meta = await res.json();
+  } catch (e) {
+    $("pill-bundle").textContent = "bundle: unavailable";
     return;
   }
-  body.innerHTML = rows.map((r) => {
-    const err = r.verdict === "error";
-    const colour = r.verdict === "ransomware" ? "var(--crit)" : err ? "var(--warn)" : "var(--ok)";
-    return `<tr class="click" data-r='${esc(JSON.stringify(r))}'>
-      <td style="font-family:var(--mono);font-size:12px">${esc((r.scanned_at || "").replace("T", " ").slice(0, 19))}</td>
-      <td>${esc(r.file_name)}</td>
-      <td style="color:${colour};font-weight:600;font-size:12px">${WORD[r.verdict]}</td>
-      <td class="n">${err ? "&mdash;" : (r.ensemble_confidence * 100).toFixed(1) + "%"}</td>
-      <td class="n">${err ? "&mdash;" : r.xgb_probability.toFixed(4)}</td>
-      <td class="n">${err ? "&mdash;" : r.tabnet_probability.toFixed(4)}</td>
-      <td class="n">${size(r.file_size)}</td></tr>`;
-  }).join("");
-
-  body.querySelectorAll("tr.click").forEach((tr) => {
-    tr.onclick = () => { render(JSON.parse(tr.dataset.r)); tab("scan"); window.scrollTo(0, 0); };
-  });
+  const b = meta.bundle;
+  $("pill-bundle").textContent = "bundle: " + (b && b.version ? b.version : "unavailable");
+  $("pill-spec").textContent = "spec: " + (meta.feature_spec_version || "—");
+  if (meta.max_file_size_mb && meta.accepted_suffixes) {
+    $("upload-sub").textContent =
+      "Static analysis only — the file is never executed. Accepts " +
+      meta.accepted_suffixes.join(", ") + " up to " + meta.max_file_size_mb + " MB.";
+  }
+  renderModelCard();
 }
 
-/* ---------- boot ---------- */
-fetch("/api/version").then((r) => r.json()).then((v) => {
-  $("#ver").textContent =
-    `feature spec ${v.feature_spec_version} · ${v.feature_count} features · result schema ${v.scan_result_schema_version}`;
-}).catch(() => {});
+function renderModelCard() {
+  const b = meta && meta.bundle;
+  const core = $("m-core");
+  core.innerHTML = "";
+  if (!b) {
+    core.innerHTML = "<dt>Status</dt><dd>No bundle manifest could be read.</dd>";
+    return;
+  }
+  const rows = [
+    ["Bundle version", b.version],
+    ["Manifest", b.manifest_name],
+    ["Exported", b.created_at],
+    ["Feature spec", b.feature_spec_version],
+    ["Features used", meta.feature_count],
+    ["Decision threshold", b.threshold],
+    ["Training data", b.training_data_tag],
+    ["Label rule", b.label_definition],
+    ["Supersedes", b.supersedes],
+    ["Preprocessor fit samples", b.preprocessor_fit_samples],
+  ];
+  for (const [k, v] of rows) {
+    const dt = document.createElement("dt"); dt.textContent = k;
+    const dd = document.createElement("dd"); text(dd, v);
+    core.append(dt, dd);
+  }
+
+  const ev = b.evaluation || {};
+  $("m-eval-sub").textContent = ev.n
+    ? "Held-out test set: " + ev.n.toLocaleString() + " files, " +
+      (ev.positives || 0).toLocaleString() + " of them ransomware. Scored once."
+    : "No evaluation block in the manifest.";
+  const tbody = $("m-eval");
+  tbody.innerHTML = "";
+  const order = ["pr_auc", "roc_auc", "f1", "precision", "recall",
+                 "false_positive_rate", "false_negative_rate", "accuracy", "brier"];
+  for (const key of order) {
+    if (!(key in ev)) continue;
+    const tr = document.createElement("tr");
+    const td1 = document.createElement("td");
+    td1.textContent = key.replace(/_/g, " ");
+    const td2 = document.createElement("td");
+    td2.className = "num";
+    td2.textContent = fmt(ev[key], 4);
+    tr.append(td1, td2);
+    tbody.append(tr);
+  }
+  const caveat = $("m-caveat");
+  caveat.innerHTML = "";
+  if (b.caveat) {
+    const strong = document.createElement("strong");
+    strong.textContent = "Recorded caveat: ";
+    caveat.append(strong, document.createTextNode(b.caveat));
+  } else {
+    caveat.textContent = "No caveat recorded in this manifest.";
+  }
+  const notList = $("m-not");
+  notList.innerHTML = "";
+  for (const item of b.not_trained_on || []) {
+    const li = document.createElement("li");
+    li.textContent = item;
+    notList.append(li);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Upload
+// ---------------------------------------------------------------------------
+const drop = $("drop");
+$("pick").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", (e) => { if (e.target.files[0]) runScan(e.target.files[0]); });
+["dragenter", "dragover"].forEach((ev) =>
+  drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((ev) =>
+  drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => {
+  const f = e.dataTransfer.files[0];
+  if (f) runScan(f);
+});
+
+async function postScan(blob, name) {
+  const form = new FormData();
+  form.append("file", blob, name);
+  const res = await fetch("/api/scan", { method: "POST", body: form });
+  const body = await res.json();
+  if (!res.ok) throw new Error(body.detail || "Scan failed.");
+  return body;
+}
+
+async function runScan(file) {
+  $("scan-error").classList.add("hidden");
+  $("result").classList.add("hidden");
+  $("pad-result").classList.add("hidden");
+  const status = $("scan-status");
+  status.classList.remove("hidden");
+  status.textContent = "Analysing " + file.name + " (" + bytes(file.size) + ")…";
+  try {
+    lastScan = await postScan(file, file.name);
+    lastFile = file;
+    renderResult(lastScan);
+    $("result").classList.remove("hidden");
+  } catch (err) {
+    const box = $("scan-error");
+    box.textContent = err.message;
+    box.classList.remove("hidden");
+  } finally {
+    status.classList.add("hidden");
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Verdict + abstain band
+//
+// The model emits two verdicts. The third state shown here is the INTERFACE's,
+// not the model's: a band around the decision threshold inside which a verdict
+// is one marginal feature away from flipping. It is labelled as such on screen,
+// because inventing a model output would be worse than not having one.
+// ---------------------------------------------------------------------------
+const ABSTAIN_HALF_WIDTH = 0.15;   // presentation only; see the note rendered below
+
+function renderResult(r) {
+  const thr = meta && meta.bundle && typeof meta.bundle.threshold === "number"
+    ? meta.bundle.threshold : null;
+  const conf = r.ensemble_confidence;
+  const marginal = thr !== null && typeof conf === "number" &&
+    Math.abs(conf - thr) <= ABSTAIN_HALF_WIDTH && r.verdict !== "error";
+
+  const el = $("r-verdict");
+  el.className = "verdict " + (marginal ? "v-abstain" : "v-" + r.verdict);
+  el.textContent = marginal ? "Low confidence" : r.verdict;
+  $("r-file").textContent = r.file_name + " · " + bytes(r.file_size);
+
+  // band
+  if (thr === null) {
+    $("band-note").textContent = "No threshold in the manifest, so no band can be drawn.";
+  } else {
+    const lo = Math.max(0, thr - ABSTAIN_HALF_WIDTH);
+    const hi = Math.min(1, thr + ABSTAIN_HALF_WIDTH);
+    const zone = $("band-zone");
+    zone.style.left = (lo * 100) + "%";
+    zone.style.width = ((hi - lo) * 100) + "%";
+    $("band-marker").style.left = "calc(" + (conf * 100) + "% - 1px)";
+    $("band-thr").textContent = "threshold " + thr;
+    $("band-note").innerHTML = "";
+    const strong = document.createElement("strong");
+    strong.textContent = marginal
+      ? "This score sits inside the interface's low-confidence band. "
+      : "Score " + fmt(conf) + " against threshold " + thr + ". ";
+    const rest = document.createTextNode(
+      marginal
+        ? "The model returned “" + r.verdict + "”, but close enough to the " +
+          "threshold that a small change in one feature would flip it. Treat it as " +
+          "unresolved and use dynamic analysis."
+        : (r.models_agreed
+            ? "Both models agree."
+            : "The two models disagree, which is surfaced rather than averaged away.")
+    );
+    $("band-note").append(strong, rest);
+  }
+
+  renderWaterfall(r);
+  renderDetail(r);
+  renderFeatures(r);
+
+  const chars = $("chars");
+  if (r.suspicious_characteristics && r.suspicious_characteristics.length) {
+    chars.innerHTML = "";
+    const strong = document.createElement("strong");
+    strong.textContent = "Rules fired: ";
+    chars.append(strong, document.createTextNode(r.suspicious_characteristics.join(" · ")));
+    chars.classList.remove("hidden");
+  } else {
+    chars.classList.add("hidden");
+  }
+}
+
+function renderWaterfall(r) {
+  const host = $("waterfall");
+  host.innerHTML = "";
+  const rows = (r.explanations || []).slice();
+  if (!rows.length) {
+    host.innerHTML = '<p class="sub">No explanation was produced for this scan.</p>';
+    return;
+  }
+  const max = Math.max.apply(null, rows.map((e) => Math.abs(e.attribution_value))) || 1;
+  for (const e of rows) {
+    const wrap = document.createElement("div");
+    wrap.className = "wf-row";
+    wrap.style.marginBottom = "8px";
+
+    const left = document.createElement("div");
+    const label = document.createElement("div");
+    label.textContent = e.rendered_text || e.feature_name;
+    const bar = document.createElement("div");
+    bar.className = "wf-bar";
+    const mid = document.createElement("div");
+    mid.className = "wf-mid";
+    mid.style.left = "50%";
+    const fill = document.createElement("div");
+    fill.className = "wf-fill";
+    const frac = Math.abs(e.attribution_value) / max * 50;
+    if (e.attribution_value >= 0) {
+      fill.style.left = "50%"; fill.style.width = frac + "%";
+      fill.style.background = "var(--danger)";
+    } else {
+      fill.style.right = "50%"; fill.style.width = frac + "%";
+      fill.style.background = "var(--ok)";
+    }
+    bar.append(mid, fill);
+    left.append(label, bar);
+
+    const val = document.createElement("div");
+    val.className = "mono";
+    val.style.textAlign = "right";
+    val.textContent = (e.attribution_value >= 0 ? "+" : "") + fmt(e.attribution_value, 4);
+
+    wrap.append(left, val);
+    host.append(wrap);
+  }
+}
+
+function renderDetail(r) {
+  const dl = $("r-detail");
+  dl.innerHTML = "";
+  const rows = [
+    ["SHA-256", r.sha256],
+    ["Ensemble score", fmt(r.ensemble_confidence)],
+    ["XGBoost score", fmt(r.xgb_probability)],
+    ["TabNet score", fmt(r.tabnet_probability)],
+    ["Models agreed", String(r.models_agreed)],
+    ["Bundle", r.model_version],
+    ["Feature spec", r.spec_version],
+    ["Duration", fmt(r.duration_ms, 1) + " ms"],
+    ["Scanned at", r.scanned_at],
+  ];
+  if (r.error_message) rows.push(["Error", r.error_message]);
+  for (const [k, v] of rows) {
+    const dt = document.createElement("dt"); dt.textContent = k;
+    const dd = document.createElement("dd"); text(dd, v);
+    dl.append(dt, dd);
+  }
+}
+
+function renderFeatures(r) {
+  const tbody = $("r-features");
+  tbody.innerHTML = "";
+  const names = (meta && meta.feature_names) || Object.keys(r.features || {});
+  $("feat-sub").textContent = names.length + " features, in the frozen contract order.";
+  for (const name of names) {
+    if (!(name in (r.features || {}))) continue;
+    const tr = document.createElement("tr");
+    const a = document.createElement("td"); a.textContent = name;
+    const b = document.createElement("td"); b.className = "num";
+    b.textContent = fmt(r.features[name], 2);
+    tr.append(a, b);
+    tbody.append(tr);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Evasion: append bytes in the browser and rescan. No server endpoint, no file
+// written anywhere: the padded blob exists only for the duration of the upload.
+// ---------------------------------------------------------------------------
+$("pad-run").addEventListener("click", async () => {
+  if (!lastFile || !lastScan) return;
+  const kb = parseInt($("pad-kb").value, 10);
+  const mode = $("pad-mode").value;
+  const status = $("pad-status");
+  status.classList.remove("hidden");
+  status.textContent = "Appending " + kb + " KB and rescanning…";
+  $("pad-result").classList.add("hidden");
+  try {
+    const pad = new Uint8Array(kb * 1024);
+    if (mode === "random") {
+      // crypto.getRandomValues caps at 65536 bytes per call.
+      for (let off = 0; off < pad.length; off += 65536) {
+        crypto.getRandomValues(pad.subarray(off, Math.min(off + 65536, pad.length)));
+      }
+    }
+    const padded = new Blob([lastFile, pad]);
+    const after = await postScan(padded, lastFile.name);
+    renderPadResult(lastScan, after, kb, mode);
+  } catch (err) {
+    const box = $("pad-result");
+    box.className = "note err";
+    box.textContent = err.message;
+    box.classList.remove("hidden");
+  } finally {
+    status.classList.add("hidden");
+  }
+});
+
+function renderPadResult(before, after, kb, mode) {
+  const box = $("pad-result");
+  box.className = "";
+  box.innerHTML = "";
+
+  const table = document.createElement("table");
+  table.innerHTML =
+    "<thead><tr><th></th><th>Original</th><th>Padded</th></tr></thead>";
+  const tbody = document.createElement("tbody");
+  const rows = [
+    ["Size", bytes(before.file_size), bytes(after.file_size)],
+    ["SHA-256", (before.sha256 || "").slice(0, 16) + "…", (after.sha256 || "").slice(0, 16) + "…"],
+    ["Verdict", before.verdict, after.verdict],
+    ["Ensemble score", fmt(before.ensemble_confidence), fmt(after.ensemble_confidence)],
+    ["XGBoost", fmt(before.xgb_probability), fmt(after.xgb_probability)],
+    ["TabNet", fmt(before.tabnet_probability), fmt(after.tabnet_probability)],
+  ];
+  for (const [k, a, b] of rows) {
+    const tr = document.createElement("tr");
+    const c0 = document.createElement("td"); c0.textContent = k;
+    const c1 = document.createElement("td"); c1.className = "mono"; c1.textContent = a;
+    const c2 = document.createElement("td"); c2.className = "mono"; c2.textContent = b;
+    tr.append(c0, c1, c2);
+    tbody.append(tr);
+  }
+  table.append(tbody);
+  box.append(table);
+
+  const note = document.createElement("div");
+  note.className = "note";
+  note.style.marginTop = "12px";
+  const flipped = before.verdict !== after.verdict;
+  const delta = (typeof after.ensemble_confidence === "number" &&
+                 typeof before.ensemble_confidence === "number")
+    ? after.ensemble_confidence - before.ensemble_confidence : null;
+  const strong = document.createElement("strong");
+  strong.textContent = flipped
+    ? "The verdict changed."
+    : "The verdict did not change.";
+  const rest = document.createTextNode(
+    " " + kb + " KB of " + (mode === "random" ? "random" : "zero") + " bytes were appended. " +
+    "The file's code, imports and entry point are untouched — only its size and entropy " +
+    "moved. The score shifted by " + (delta === null ? "—" : (delta >= 0 ? "+" : "") + fmt(delta)) +
+    (flipped
+      ? ", which is enough to cross the decision threshold. This is the padding weakness " +
+        "documented in docs/limitations.md, demonstrated rather than described."
+      : " on this file. A different file, or more padding, may still cross it — the " +
+        "weakness is a property of the feature set, not of this one result.")
+  );
+  note.append(strong, rest);
+  box.append(note);
+  box.classList.remove("hidden");
+}
+
+// ---------------------------------------------------------------------------
+// History
+// ---------------------------------------------------------------------------
+async function loadHistory() {
+  const params = new URLSearchParams();
+  const search = $("h-search").value.trim();
+  const verdict = $("h-verdict").value;
+  if (search) params.set("search", search);
+  if (verdict) params.set("verdict", verdict);
+  let rows = [];
+  try {
+    const res = await fetch("/api/history?" + params.toString());
+    rows = await res.json();
+  } catch (e) {
+    rows = [];
+  }
+  const tbody = $("h-rows");
+  tbody.innerHTML = "";
+  $("h-empty").classList.toggle("hidden", rows.length > 0);
+  for (const r of rows) {
+    const tr = document.createElement("tr");
+    const c = (value, cls) => {
+      const td = document.createElement("td");
+      if (cls) td.className = cls;
+      text(td, value);
+      return td;
+    };
+    const verdictCell = c(r.verdict);
+    verdictCell.className = "v-" + r.verdict;
+    tr.append(
+      c(r.file_name),
+      verdictCell,
+      c(fmt(r.ensemble_confidence), "num"),
+      c(r.model_version),
+      c(r.scanned_at)
+    );
+    tbody.append(tr);
+  }
+}
+$("h-refresh").addEventListener("click", loadHistory);
+$("h-search").addEventListener("keydown", (e) => { if (e.key === "Enter") loadHistory(); });
+$("h-verdict").addEventListener("change", loadHistory);
+
+loadMeta();
 </script>
 </body>
 </html>
