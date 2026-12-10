@@ -1,5 +1,5 @@
 {
-  "recorded_at": "2026-12-10T08:06:16+00:00",
+  "recorded_at": "2026-12-10T08:35:43+00:00",
   "feature_spec_version": "1.0.0",
   "model_version": "bundle_v3",
   "threshold": 0.5,
@@ -279,6 +279,16 @@
       "tabnet_raw": 0.00013277350808493793,
       "xgboost_calibrated": 0.0,
       "tabnet_calibrated": 0.00011116051578479324,
+      "models_agreed": true
+    },
+    {
+      "probe": "ransomware_median_profile",
+      "verdict": "ransomware",
+      "ensemble_probability": 0.9059375,
+      "xgboost_raw": 0.9817476868629456,
+      "tabnet_raw": 0.9971601963043213,
+      "xgboost_calibrated": 0.90625,
+      "tabnet_calibrated": 0.9,
       "models_agreed": true
     }
   ]

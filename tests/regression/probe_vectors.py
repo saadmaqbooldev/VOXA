@@ -15,9 +15,15 @@ found a shipped preprocessor fitted on the wrong population while every declared
 version string still matched. A spread of inputs through that path is the test
 that would have caught it.
 
-The vectors are **invented, not measured**: they are plausible shapes, not real
+The vectors are **invented, not measured**, with one deliberate exception noted at its
+definition (`ransomware_median_profile`, added 2026-12-10, whose values are per-feature
+medians of the training table's ransomware rows). They are plausible shapes, not real
 samples, and nothing here claims otherwise. What matters is that they are fixed,
 diverse, and span the feature ranges `docs/feature_spec.md` documents.
+
+**At least one probe must score ransomware.** Until 2026-12-10 none did, which meant a
+model that answered "benign" to everything would have satisfied every verdict assertion
+in this layer. `test_the_probe_set_contains_a_positive_case` enforces it.
 """
 
 from __future__ import annotations
@@ -145,6 +151,46 @@ PROBE_VECTORS: tuple[tuple[str, dict[str, float]], ...] = (
             size_of_image=8_192.0,
             imported_function_count=6.0,
             resource_count=0.0,
+        ),
+    ),
+    # The one probe in this file that is *measured* rather than invented, and the only
+    # one that scores ransomware. Added 2026-12-10 to close a real gap: before it, the
+    # whole regression layer -- 11 fixtures and 14 probes -- produced zero ransomware
+    # verdicts under `bundle_v3`, so a defect that made the model answer "benign" to
+    # everything would have passed every verdict assertion in it.
+    #
+    # Each value below is the **median of that feature over the 8,462 ransomware rows**
+    # of `data/processed/ember_ransomware_v1.0.0.parquet`, the table bundle_v3 was
+    # trained on. A median rather than a real sample: it is a synthetic central point,
+    # so it carries no file, no hash and nothing that `docs/safe_handling.md` governs,
+    # while still sitting where the positive class actually is instead of where someone
+    # guessed it was. The four unreconstructable features keep the base vector's values,
+    # since they were constant during training and the median of a NaN column is
+    # undefined.
+    #
+    # Measured under bundle_v3 when added: xgboost_calibrated 0.90625, tabnet_calibrated
+    # 0.9, ensemble 0.905937 against a threshold of 0.5, both models agreeing. If a
+    # future bundle moves this to "benign", that is a real regression in detection and
+    # the suite should fail -- which is the entire point of adding it.
+    (
+        "ransomware_median_profile",
+        _vector(
+            number_of_sections=4.0,
+            timedatestamp=1_494_505_297.0,
+            characteristics=271.0,
+            major_linker_version=6.0,
+            size_of_code=84_224.0,
+            size_of_image=1_855_488.0,
+            size_of_headers=1_536.0,
+            subsystem=2.0,
+            dll_characteristics=0.0,
+            mean_section_entropy=5.43,
+            max_section_entropy=7.21,
+            imported_dll_count=2.0,
+            imported_function_count=13.0,
+            suspicious_api_import_count=2.0,
+            resource_count=1.0,
+            signature_present=0.0,
         ),
     ),
 )

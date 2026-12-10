@@ -5,13 +5,22 @@ read from the output of a command listed beside it. Nothing here is an estimate,
 projection, or carried over from an earlier bundle.
 
 **Provenance.** All results below were produced on **2026-12-09 / 2026-12-10** from the
-working tree at commit `6b1e3d7` **plus uncommitted changes** (41 modified or untracked
-files at the time of the runs). That is stated plainly because it matters: *the results
-in this document cannot currently be reproduced from a clean checkout of `6b1e3d7`.*
-Committing the working tree is a prerequisite for the reproducibility claim this document
-otherwise makes. `python -m training.run_research_experiments` records the commit of any
-future run in `reports/research/experiments_manifest.json`, with a `-dirty` suffix when
-the tree is not clean.
+tree committed as **`b7490bf`** ("Phase 1/3/5 re-run: virlock, CryptoAPI keyword fix,
+bundle_v3, docs"). The runs were performed before that commit existed, on the working
+tree it captures; the tree was verified clean immediately afterwards, so the code that
+produced every number below is the code at `b7490bf`.
+
+Two honest qualifications on reproducing it:
+
+- **`models/` is gitignored**, so `bundle_v3`'s artifacts are not in the commit. A fresh
+  clone reproduces the code and these reports, but must re-export the bundle (~85 min)
+  to obtain the model files.
+- **`data/` is excluded** from the repository (~70 MB of parquet). The EMBER 2018
+  archive must be present at `data/raw/ember/` for the build stage to run.
+
+`python -m training.run_research_experiments` records the commit of any future run in
+`reports/research/experiments_manifest.json`, with a `-dirty` suffix when the tree is not
+clean — so a result that cannot be traced to a commit says so by itself.
 
 | artifact | path |
 | --- | --- |

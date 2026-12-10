@@ -197,6 +197,26 @@ def test_probe_agreement_flags_have_not_changed(baseline, actual_probe_predictio
         assert actual.models_agreed == entry["models_agreed"], entry["probe"]
 
 
+def test_the_probe_set_contains_a_positive_case(actual_probe_predictions):
+    """Without this, the regression layer cannot detect a model that stopped detecting.
+
+    Measured on 2026-12-10: the baseline recorded 11 fixtures (7 benign, 4 error) and 14
+    probes, all benign, so every verdict assertion in this file would have passed against
+    a model that answered "benign" unconditionally. The only thing standing against that
+    was `test_the_suite_detects_a_swapped_model_artifact`, which catches it through
+    probability drift rather than through any verdict.
+
+    This asserts the property, not a specific probe's name, so the set can be rebalanced
+    freely as long as it keeps at least one positive.
+    """
+    verdicts = {name: p.verdict for name, p in actual_probe_predictions.items()}
+    positives = [name for name, verdict in verdicts.items() if verdict == "ransomware"]
+    assert positives, (
+        "no probe scores ransomware, so this layer cannot detect a model that stopped "
+        f"detecting; verdicts were {sorted(set(verdicts.values()))}"
+    )
+
+
 def _significant(value: float, digits: int = 3) -> float:
     """Round to `digits` significant figures, so 3.16e-07 and 8.63e-07 stay distinct.
 

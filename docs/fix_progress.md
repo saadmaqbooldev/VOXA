@@ -2473,3 +2473,69 @@ commit needs `--no-verify`. It is a real gap in the gate: **this commit is type-
 **Consequence worth stating before any tag:** `models/` is gitignored, so `bundle_v3`'s
 artifacts are **not** in the commit. A fresh clone reproduces the code and the measured
 reports but must re-export the bundle (~85 min) to obtain the models themselves.
+
+---
+
+## Finding 17 CLOSED — the regression layer now has a positive case (2026-12-10)
+
+Committed state at the time of this work: **`b7490bf`**, tree clean.
+
+### What was added
+
+A 15th probe, `ransomware_median_profile`, in `tests/regression/probe_vectors.py`. It is
+**the only measured vector in that file** and the only one that scores ransomware. Each
+value is the **median of that feature over the 8,462 ransomware rows** of the curated
+table `bundle_v3` was trained on.
+
+A median rather than a real sample, deliberately: it is a synthetic central point, so it
+carries no file, no hash and nothing `docs/safe_handling.md` governs, while still sitting
+where the positive class actually is instead of where someone guessed it was. The four
+unreconstructable features keep the base vector's values, since they were constant during
+training and the median of an all-NaN column is undefined.
+
+Verified through the real engine path before being committed to:
+
+| quantity | value |
+| --- | --- |
+| `xgboost_calibrated` | 0.90625 |
+| `tabnet_calibrated` | 0.9 |
+| `ensemble_probability` | **0.905937** |
+| threshold | 0.5 |
+| **verdict** | **ransomware** |
+| `models_agreed` | True |
+
+The feature contrast that makes it work, read off the curated table (ransomware median vs
+benign median): `characteristics` 271 vs 8,226; `dll_characteristics` 0 vs 16,704;
+`size_of_image` 1,855,488 vs 249,856; `max_section_entropy` 7.21 vs 6.39;
+`suspicious_api_import_count` 2 vs 0; `major_linker_version` 6 vs 10.
+
+### The property is now enforced, not just satisfied
+
+`test_the_probe_set_contains_a_positive_case` asserts that **some** probe scores
+ransomware, naming no specific probe, so the set can be rebalanced freely as long as it
+keeps at least one positive. Without it the gap could silently reopen the next time the
+probe set is edited.
+
+### Expected test failures until the baseline is re-recorded
+
+Running the regression suite now gives **3 failed, 59 passed**, and all three failures are
+correct:
+
+- `test_baseline_covers_every_probe` — the recorded baseline has 14 probes, the set has
+  15. This guard exists precisely so a probe cannot be added without being protected.
+- `test_probe_verdict_has_not_changed[ransomware_median_profile]` and
+  `test_probe_probabilities_have_not_drifted[ransomware_median_profile]` — no recorded
+  expectation exists for a probe that was just added.
+
+`python -m scripts.record_regression_baseline --force` clears all three. The re-recorded
+baseline should report **15 probes {benign: 14, ransomware: 1}**, which is the first time
+this project's regression layer has contained a positive verdict.
+
+`ruff` and `black --check` clean on `tests/`.
+
+### `docs/research_results.md` provenance updated
+
+The block that said the results "cannot currently be reproduced from a clean checkout"
+now names **`b7490bf`** and states the two real qualifications instead: `models/` is
+gitignored so the bundle must be re-exported (~85 min), and `data/` is excluded so the
+EMBER archive must be present.
