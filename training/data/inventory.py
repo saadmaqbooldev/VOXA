@@ -41,6 +41,7 @@ RANSOMWARE_FAMILIES = {
     "teerac",
     "tescrypt",
     "torrentlocker",
+    "virlock",
     "wanna",
     "wannacrypt",
     "wannacry",

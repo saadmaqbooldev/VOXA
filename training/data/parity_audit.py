@@ -32,24 +32,12 @@ from pathlib import Path
 
 import pefile
 
+from voxa.core.features.api_groups import is_suspicious
 from voxa.core.features.spec import FEATURE_NAMES
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 REPORT_PATH = REPO_ROOT / "docs" / "parity_audit_report.md"
 
-SUSPICIOUS_API_KEYWORDS = (
-    "crypt",
-    "findfirstfile",
-    "findnextfile",
-    "deletefile",
-    "movefile",
-    "createfile",
-    "writefile",
-    "removedirectory",
-    "shellexecute",
-    "regsetvalue",
-    "regcreatekey",
-)
 
 DEFAULT_SAMPLE_DIR = Path(r"C:\Windows\System32")
 SAMPLE_SIZE = 20
@@ -90,7 +78,7 @@ def extract_prototype(path: Path) -> dict:
                 imported_function_count += len(entry.imports)
                 for imp in entry.imports:
                     name = (imp.name or b"").decode("ascii", errors="ignore").lower()
-                    if any(kw in name for kw in SUSPICIOUS_API_KEYWORDS):
+                    if is_suspicious(name):
                         suspicious_api_import_count += 1
 
         exported_function_count = 0

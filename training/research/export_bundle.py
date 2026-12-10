@@ -1,16 +1,24 @@
 """Phase 5 step 2: export an inference bundle trained on the real ransomware label.
 
-Everything in `models/` today is `bundle_v1`: trained on the EMBER *proxy* with a binary
-malware label, which is `docs/limitations.md` section 1 -- no model in the shipped bundle
-has ever seen a ransomware label. This script writes `bundle_v2` from the Phase 1 table,
-so the CLI, the GUI and the web interface finally score what the project claims to detect.
+`bundle_v1` was trained on the EMBER *proxy* with a binary malware label, which is
+`docs/limitations.md` section 1 -- no model in that bundle had ever seen a ransomware
+label. This script writes the ransomware-labelled bundle from the Phase 1 table, so the
+CLI, the GUI and the web interface score what the project claims to detect.
 
-**The v1 files are not touched.** Every v2 artifact has its own name, so the old bundle
-stays on disk and stays loadable:
+**Now writing `bundle_v3`.** v2 was exported on 2026-12-05 and is already superseded: it
+was trained before `virlock` entered the allow-list (5,344 positives with `wannacry` at
+63.1%, so Stage D's family-split SD was +/-0.3228) and before Decision 5 corrected
+`suspicious_api_import_count`, which a paired measurement showed changed 32.8% of rows.
+v3 trains on the 2026-12-09 rebuild: 8,462 positives, 14 families, `wannacry` down to
+39.8%, family-split SD down to +/-0.0973.
+
+**No superseded file is touched.** Every v3 artifact has its own name, so both older
+bundles stay on disk and stay loadable:
 
     ModelRegistry(settings.models_dir, "bundle_v1.json").load()
+    ModelRegistry(settings.models_dir, PREVIOUS_MANIFEST_NAME).load()  # bundle_v2.json
 
-`voxa/core/inference/registry.py::MANIFEST_NAME` becomes `bundle_v2.json`, which is the
+`voxa/core/inference/registry.py::MANIFEST_NAME` becomes `bundle_v3.json`, which is the
 single switch that makes every interface use the new models.
 
 ### What is trained, and on which rows
@@ -82,17 +90,17 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 GOLDEN_PATH = REPO_ROOT / "voxa" / "core" / "inference" / "golden_vector.json"
 GOLDEN_FIXTURE = REPO_ROOT / "tests" / "fixtures" / "pe" / "minimal_exe.exe"
 
-BUNDLE_VERSION = "bundle_v2"
-MANIFEST_NAME = "bundle_v2.json"
-PREVIOUS_MANIFEST_NAME = "bundle_v1.json"
+BUNDLE_VERSION = "bundle_v3"
+MANIFEST_NAME = "bundle_v3.json"
+PREVIOUS_MANIFEST_NAME = "bundle_v2.json"
 
-PREPROCESSOR_NAME = "preprocessor_inference_v2.joblib"
-XGBOOST_NAME = "xgboost_v2.json"
-TABNET_STEM = "tabnet_v2"  # pytorch-tabnet appends .zip itself
-TABNET_NAME = "tabnet_v2.zip"
-CALIBRATORS_NAME = "calibrators_v2.joblib"
-ENSEMBLE_NAME = "ensemble_v2.json"
-SHAP_NAME = "shap_global_v2.joblib"
+PREPROCESSOR_NAME = "preprocessor_inference_v3.joblib"
+XGBOOST_NAME = "xgboost_v3.json"
+TABNET_STEM = "tabnet_v3"  # pytorch-tabnet appends .zip itself
+TABNET_NAME = "tabnet_v3.zip"
+CALIBRATORS_NAME = "calibrators_v3.joblib"
+ENSEMBLE_NAME = "ensemble_v3.json"
+SHAP_NAME = "shap_global_v3.joblib"
 
 SCENARIO = "random"
 SEED = 0
@@ -308,8 +316,8 @@ def export(
         stacking_coef=None,
         stacking_intercept=None,
         component_versions={
-            "xgboost": "xgboost_v2",
-            "tabnet": "tabnet_v2",
+            "xgboost": "xgboost_v3",
+            "tabnet": "tabnet_v3",
             "xgboost_calibration": fitted["xgboost"].calibration_method,
             "tabnet_calibration": fitted["tabnet"].calibration_method,
         },
@@ -426,7 +434,7 @@ def _print(summary: dict[str, Any]) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Phase 5 step 2: export bundle_v2.")
+    parser = argparse.ArgumentParser(description="Phase 5 step 2: export bundle_v3.")
     parser.add_argument("--table", type=Path, default=TABLE_PATH)
     parser.add_argument("--models-dir", type=Path, default=settings.models_dir)
     parser.add_argument("--sample", type=int, default=None)
@@ -442,7 +450,7 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="train and report, write nothing -- use this with --sample first",
     )
-    parser.add_argument("--out", type=Path, default=REPORT_DIR / "bundle_v2_export.json")
+    parser.add_argument("--out", type=Path, default=REPORT_DIR / "bundle_v3_export.json")
     args = parser.parse_args(argv)
 
     summary = export(

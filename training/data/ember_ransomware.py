@@ -6,7 +6,8 @@ ransomware label. That limitation was written on the premise that EMBER carries 
 a malicious/benign `label` and no family information. The premise is half true --
 EMBER's `label` field is binary -- but every malicious EMBER 2018 record also carries
 an **`avclass`** family name, which `training/data/ember_feature_proxy.py::reconstruct`
-already reads and discards. The same 21-family allow-list that
+already reads and discards. The same allow-list (22 families, `virlock` included since
+2026-12-05) that
 `training/data/inventory.py::RANSOMWARE_FAMILIES` applies to BODMAS can be applied to
 those names, which turns EMBER's raw, *named* JSONL into a real ransomware label over
 real (if proxy-reconstructed) features.
@@ -690,7 +691,8 @@ def write_dataset_doc(summary: dict[str, Any], doc_path: Path) -> None:
         "",
         "This table is the first ransomware-labelled training data in the project. It",
         "exists because every malicious EMBER 2018 record carries an `avclass` family",
-        "name, and the 21-family allow-list in `training/data/inventory.py` applies to",
+        f"name, and the {summary['allow_list_size']}-family allow-list in "
+        "`training/data/inventory.py` applies to",
         "those names exactly as `docs/family_mapping.md` applies it to BODMAS. It",
         'supersedes the premise of `docs/limitations.md` §1 ("no ransomware label"),',
         "which was true of EMBER's `label` field and not of its `avclass` field.",

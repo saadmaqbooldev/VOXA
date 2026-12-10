@@ -22,6 +22,7 @@ from typing import Any
 
 import pandas as pd
 
+from voxa.core.features.api_groups import is_suspicious
 from voxa.core.features.spec import FEATURE_NAMES
 
 # IMAGE_FILE_MACHINE_* constants, mapped from the string names LIEF (and therefore
@@ -111,21 +112,16 @@ DLL_CHARACTERISTICS_NAME_TO_BIT = {
     "TERMINAL_SERVER_AWARE": 0x8000,
 }
 
-# Same keyword list used by training/data/parity_audit.py, kept in sync manually --
-# both are EDA/audit tooling, not the frozen production list (Phase 2 owns that copy).
-SUSPICIOUS_API_KEYWORDS = (
-    "crypt",
-    "findfirstfile",
-    "findnextfile",
-    "deletefile",
-    "movefile",
-    "createfile",
-    "writefile",
-    "removedirectory",
-    "shellexecute",
-    "regsetvalue",
-    "regcreatekey",
-)
+# The production keyword list, imported rather than mirrored. This file used to carry
+# its own 11-entry copy "kept in sync manually", which it never was: the copy collapsed
+# all 15 crypto names into one broad `"crypt"` substring and omitted the recovery-sabotage
+# group entirely, so `suspicious_api_import_count` was *trained* under a different rule
+# than the one that produces it at scan time -- a train/serve skew in a frozen feature.
+#
+# The stated reason for the duplication was to avoid a training-on-voxa dependency. That
+# reason no longer holds: `training/data/parity_audit.py` already imports
+# `voxa.core.features.spec`, and `training/research/models.py` imports
+# `voxa.core.preprocess`. One definition is now the only way the two can agree.
 
 # Fields reconstructable exactly (same field, same formula/units as the frozen spec).
 EXACT_FIELDS = (
@@ -181,10 +177,7 @@ def reconstruct(record: dict[str, Any]) -> dict[str, Any]:
 
     imported_function_count = sum(len(fns) for fns in imports.values())
     suspicious_api_import_count = sum(
-        1
-        for fns in imports.values()
-        for fn in fns
-        if any(kw in fn.lower() for kw in SUSPICIOUS_API_KEYWORDS)
+        1 for fns in imports.values() for fn in fns if is_suspicious(fn)
     )
 
     characteristics_bits = sum(

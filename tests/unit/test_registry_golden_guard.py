@@ -26,6 +26,7 @@ from voxa.core.inference.registry import (
     ModelRegistry,
 )
 
+
 def _manifest(bundle_version: str) -> BundleManifest:
     return BundleManifest(
         bundle_version=bundle_version,
@@ -106,8 +107,14 @@ def test_the_bypass_is_keyword_only():
 
 def test_the_previous_manifest_name_is_exported_for_fallback():
     """`settings.bundle_manifest` can be pointed back at the superseded bundle; the name
-    is a constant rather than a string literal scattered across call sites."""
-    assert PREVIOUS_MANIFEST_NAME == "bundle_v1.json"
+    is a constant rather than a string literal scattered across call sites.
+
+    The literal is pinned deliberately so that bumping the live bundle without moving the
+    rollback target fails here rather than at a rollback. It tracked `bundle_v1.json`
+    until the 2026-12-09 Phase 1 rebuild made `bundle_v3` live and v2 the thing to roll
+    back to. v1 is still on disk and still loadable, just no longer one step back.
+    """
+    assert PREVIOUS_MANIFEST_NAME == "bundle_v2.json"
     assert MANIFEST_NAME != PREVIOUS_MANIFEST_NAME
 
 

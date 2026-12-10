@@ -67,21 +67,28 @@ def test_the_high_entropy_filler_is_deterministic_across_interpreters():
 # ------------------------------------------------------------------- it is inert
 
 
-def test_the_entry_point_section_holds_a_single_ret():
-    """The whole safety argument in one assertion: there is no payload to run."""
+def test_the_code_section_is_nothing_but_ret():
+    """The whole safety argument in one assertion: there is no payload to run.
+
+    The resize made `.text` 74,752 bytes instead of 1, so the claim is no longer "one
+    instruction" but "one instruction, repeated" -- which is the same safety property
+    stated over a larger section.
+    """
+    from build_positive_control_fixture import TEXT_BYTES
+
     data = FIXTURE.read_bytes()
-    # .text is the first section and holds exactly one byte of code before padding.
-    assert b"\xc3" in data
-    assert len(data) == 512 * 100  # file-aligned, no appended content
+    assert b"\xc3" * 1024 in data
+    assert len(data) % 512 == 0, "file-aligned, with nothing appended after the sections"
+    assert TEXT_BYTES == 74_752
 
 
 def test_no_import_is_reachable_from_the_entry_point():
-    """A table of names, not a call site. The import thunks are data in `.rdata`; the
-    code section is one instruction long, so nothing can call any of them."""
+    """A table of names, not a call site. The import thunks are data in `.rdata`, and
+    every byte of the code section is `RET`, so nothing can call any of them."""
     from build_positive_control_fixture import TEXT_STUB
 
-    assert TEXT_STUB == b"\xc3"
-    assert len(TEXT_STUB) == 1
+    assert set(TEXT_STUB) == {0xC3}, "every byte is RET; there is no other instruction"
+    assert len(TEXT_STUB) == 74_752
 
 
 # --------------------------------------------------------- the import table parses
@@ -135,12 +142,26 @@ def test_it_is_unsigned_and_has_no_resources(features):
     assert features["resource_count"] == 0.0
 
 
-def test_its_size_features_are_unremarkable(features):
-    """Deliberately not extreme. The fixture is meant to test the behavioural features,
-    not to trip a size heuristic, so a reader can attribute any score to the imports and
-    the entropy."""
+def test_its_size_features_match_the_training_population(features):
+    """Changed after `bundle_v2` scored the 512-byte version *below* `notepad.exe`.
+
+    The original intent -- "deliberately not extreme, so any score is attributable to the
+    imports and the entropy" -- turned out to be the opposite of what the model does:
+    TreeSHAP put `size_of_code` at -3.10 against the +1.34 from entropy, so an
+    unrealistic size dominated everything the fixture was built to exercise. Realistic
+    size is what lets the behavioural features matter at all.
+    """
+    assert features["size_of_code"] == 74_752.0, "the population median, exactly"
     assert features["number_of_sections"] == 3.0
     assert features["size_of_image"] < 1_000_000
+
+
+def test_the_resize_left_the_behavioural_features_untouched(features):
+    """The honesty boundary of the resize, made checkable: only size changed."""
+    assert features["max_section_entropy"] > 7.9
+    assert features["imported_dll_count"] == 3.0
+    assert features["imported_function_count"] == 21.0
+    assert features["signature_present"] == 0.0
 
 
 def test_every_frozen_feature_has_a_real_value(features):

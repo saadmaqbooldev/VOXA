@@ -1,0 +1,5 @@
+scenario,mean_spearman,min_spearman,top_k,top_k_in_every_seed,top_k_stability
+family,0.9158014273063154,0.8491813258413323,5,size_of_code|size_of_image|timedatestamp,0.42857142857142855
+random,0.9692154915590864,0.9473684210526316,5,max_section_entropy|size_of_image|timedatestamp,0.375
+temporal,0.9848063555114199,0.968222442899702,5,max_section_entropy|size_of_image|timedatestamp,0.42857142857142855
+unseen_family,0.9724925521350546,0.9592850049652433,5,max_section_entropy|size_of_image|timedatestamp,0.42857142857142855

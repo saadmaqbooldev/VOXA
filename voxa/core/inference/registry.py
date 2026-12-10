@@ -41,12 +41,17 @@ from voxa.core.preprocess import Preprocessor
 
 #: The bundle every interface loads by default. Phase 5 step 2 moved this from
 #: `bundle_v1.json` (EMBER proxy, binary malware label -- `docs/limitations.md` section 1)
-#: to `bundle_v2.json`, trained on the ransomware label derived in Phase 1. The v1
-#: artifacts are left on disk untouched and stay loadable for comparison:
+#: to `bundle_v2.json`, trained on the ransomware label derived in Phase 1. The Phase 1
+#: rebuild of 2026-12-09 then superseded v2 with `bundle_v3.json`: v2 was trained before
+#: `virlock` entered the allow-list (5,344 positives, one family at 63.1%) and before
+#: Decision 5 corrected `suspicious_api_import_count`, which measurably changed 32.8% of
+#: rows. v3 is trained on 8,462 positives across 14 families with the corrected feature.
+#: Every superseded bundle is left on disk untouched and stays loadable for comparison
+#: (v1 by name, v2 via the constant below):
 #:
 #:     ModelRegistry(settings.models_dir, PREVIOUS_MANIFEST_NAME).load()
-MANIFEST_NAME = "bundle_v2.json"
-PREVIOUS_MANIFEST_NAME = "bundle_v1.json"
+MANIFEST_NAME = "bundle_v3.json"
+PREVIOUS_MANIFEST_NAME = "bundle_v2.json"
 
 REQUIRED_ARTIFACT_KEYS = (
     "preprocessor",

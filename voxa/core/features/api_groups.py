@@ -6,9 +6,11 @@ Kept deliberately small and high-precision: broad keywords like "file" alone wou
 flag nearly every Windows binary and destroy the feature's signal. Grouped by
 rationale so the list can be audited and extended without guessing intent later.
 
-Mirrored (for EDA/audit tooling, not imported from here to avoid a training-on-voxa
-dependency) by SUSPICIOUS_API_KEYWORDS in training/data/parity_audit.py and
-training/data/ember_feature_proxy.py -- keep the three lists in sync manually.
+This module is the single source of truth. `training/data/ember_feature_proxy.py` and
+`training/data/parity_audit.py` import `is_suspicious` from here. They used to carry
+their own 11-entry mirrors "kept in sync manually", which they never were -- that skew
+meant the models were trained on a differently-computed `suspicious_api_import_count`
+than the one served at scan time. Do not reintroduce a copy.
 """
 
 from __future__ import annotations
@@ -23,6 +25,12 @@ CRYPTO_KEYWORDS = (
     "cryptgenkey",
     "cryptimportkey",
     "cryptexportkey",
+    # Added after the bundle_v2 positive-control work: `CryptDeriveKey` turns a password
+    # into a symmetric key, which is the step between a ransom note's "your key" and the
+    # encryption itself, and is arguably higher precision for ransomware than
+    # `CryptImportKey`. `CryptDestroyKey` is the matching teardown. Both were absent.
+    "cryptderivekey",
+    "cryptdestroykey",
     "cryptcreatehash",
     "crypthashdata",
     "bcryptencrypt",

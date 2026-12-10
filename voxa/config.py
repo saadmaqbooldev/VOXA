@@ -82,12 +82,13 @@ class Settings(BaseSettings):
     # VOXA_MODELS_DIR for a sideloaded or retrained bundle.
     models_dir: Path = _default_models_dir()
     # Which bundle manifest inside models_dir to load. The default tracks
-    # `voxa.core.inference.registry.MANIFEST_NAME` (bundle_v2, trained on the ransomware
-    # label). Overridable via VOXA_BUNDLE_MANIFEST so the superseded v1 bundle can be
-    # loaded for comparison -- or fallen back to if a v2 export is interrupted -- without
+    # `voxa.core.inference.registry.MANIFEST_NAME` (bundle_v3, trained on the rebuilt
+    # ransomware label: 8,462 positives, 14 families, corrected API keyword rule).
+    # Overridable via VOXA_BUNDLE_MANIFEST so a superseded bundle (v1 or v2) can be
+    # loaded for comparison -- or fallen back to if a v3 export is interrupted -- without
     # editing source. There is deliberately no automatic fallback: silently serving a
     # bundle trained on a different label would be worse than refusing to start.
-    bundle_manifest: str = "bundle_v2.json"
+    bundle_manifest: str = "bundle_v3.json"
     log_dir: Path = _default_log_dir()
     log_level: str = "INFO"
 

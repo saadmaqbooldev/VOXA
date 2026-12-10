@@ -28,6 +28,7 @@ review the diff: it is a record of how the tool's behaviour changed.
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 import pytest
@@ -196,13 +197,41 @@ def test_probe_agreement_flags_have_not_changed(baseline, actual_probe_predictio
         assert actual.models_agreed == entry["models_agreed"], entry["probe"]
 
 
+def _significant(value: float, digits: int = 3) -> float:
+    """Round to `digits` significant figures, so 3.16e-07 and 8.63e-07 stay distinct.
+
+    Absolute rounding cannot express "these scores differ" for a confident model: every
+    score below 5e-7 becomes 0.0 no matter how many orders of magnitude separate them.
+    """
+    if value == 0 or not math.isfinite(value):
+        return 0.0
+    exponent = math.floor(math.log10(abs(value)))
+    return round(value, -(exponent - digits + 1))
+
+
 def test_the_probe_set_still_spans_a_range_of_scores(actual_probe_predictions):
     """Guards the suite's own value: if every probe collapsed onto one score the
     layer would pass forever while detecting nothing. This is a property of the
     probes, deliberately asserted on XGBoost's raw output, which is the component
-    that currently discriminates (see docs/limitations.md on TabNet saturation)."""
-    raws = {round(p.xgboost_raw, 6) for p in actual_probe_predictions.values()}
+    that currently discriminates (see docs/limitations.md on TabNet saturation).
+
+    Measured in **significant figures, not decimal places**. The original check rounded
+    to 6dp, which was adequate for v1/v2 but failed against `bundle_v3`: v3 is a sharper
+    model, so 11 of the 14 probes score below 1e-6 and absolute rounding crushed them all
+    onto 0.0, reporting a collapse onto 6 scores. At full precision all 14 probes are
+    distinct and span 6.6e-09 to 2.5e-02 -- about 6.6 orders of magnitude -- so the probe
+    set had not collapsed at all; the ruler was too coarse to see it. Sharpening the model
+    must not look like losing the probes.
+    """
+    raws = {_significant(p.xgboost_raw) for p in actual_probe_predictions.values()}
     assert len(raws) >= 8, f"probes collapsed onto {len(raws)} distinct scores"
+
+    # Distinctness alone is satisfiable by 14 values a hair apart. The probes are only
+    # worth keeping if they still reach across the score range, so assert the spread too.
+    nonzero = [abs(p.xgboost_raw) for p in actual_probe_predictions.values() if p.xgboost_raw]
+    assert nonzero, "every probe scored exactly zero"
+    decades = math.log10(max(nonzero) / min(nonzero))
+    assert decades >= 3, f"probe scores span only {decades:.1f} decades"
 
 
 # -- the validation criterion: it catches a reverted artifact --------------

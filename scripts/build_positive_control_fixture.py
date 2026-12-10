@@ -11,7 +11,8 @@ So this script writes a file that is **inert** and whose *features* sit where ra
 sit. It is a positive control in the laboratory sense: a known input that should move the
 instrument, used to show the instrument is not stuck.
 
-**What makes it inert.** There is no payload. The entry point is a single `ret`. The
+**What makes it inert.** There is no payload. The entry point is a `ret`, followed by
+74,751 more of them. The
 import table is a table of *names* -- `CryptEncrypt`, `FindNextFileW`,
 `DeleteFileW` -- with no code that calls any of them, and the file is never executed
 (VOXA is a static, pre-execution detector; it reads bytes and never runs them). The
@@ -33,6 +34,22 @@ packed payload. Running this file does nothing at all.
   - `number_of_sections`, `size_of_code`, `size_of_image` -- ordinary small-binary
     values, deliberately not extreme, so the file tests the behavioural features rather
     than tripping a size heuristic.
+
+**What changed in the resize, and what it unavoidably moved.** `size_of_code`,
+`size_of_image` and `size_of_headers` are the intended changes: `size_of_code` goes from
+512 B to 74,752 B (the population median exactly) and `size_of_image` from 61,440 to
+135,168.
+
+`mean_section_entropy` moved by almost nothing -- 3.7176 to 3.7593 -- because the 512-byte
+`.text` it replaced was already near-zero entropy, so the mean over three sections barely
+shifted. (An earlier draft of this comment predicted a fall; the measurement says a
+marginal rise, and the measurement wins.)
+
+`max_section_entropy` (7.9961), `number_of_sections` (3), `imported_dll_count` (3),
+`imported_function_count` (21) and `signature_present` (0) are byte-for-byte unchanged.
+`suspicious_api_import_count` went 15 -> 17, which is **not** from the resize: it is
+`CryptDeriveKey` and `CryptDestroyKey` joining `CRYPTO_KEYWORDS` in the same batch of
+changes.
 
 **What a scan of it does and does not prove.** It proves the extractor reaches the import
 table and the entropy calculation, that the preprocessor scales real values rather than
@@ -117,8 +134,24 @@ IMPORTS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ),
 )
 
-#: A single `ret`. Not a stub that does something harmless -- a stub that does nothing.
-TEXT_STUB = b"\xc3"
+#: Size of the `.text` section, matching the training population's median `size_of_code`
+#: (74,752 bytes, read from `models/shap_global_v2.joblib`).
+#:
+#: **Why this exists.** The first version of this fixture had a 512-byte `.text`, and
+#: `bundle_v2` scored it at 0.000101 -- *below* `notepad.exe`. TreeSHAP showed why:
+#: `size_of_code` at 512 B against a 74.8 KB median contributed -3.10, swamping the +1.34
+#: from 8.00-bit entropy, while `suspicious_api_import_count` = 15 did not reach the top
+#: five at all. A fixture the detector pushes firmly benign cannot serve as a positive
+#: control, so its size features were made realistic.
+#:
+#: **The honesty boundary.** Only the size features changed. Nothing was tuned against
+#: the model's output and no threshold was targeted.
+TEXT_BYTES = 74_752
+
+#: The filler is `RET` repeated. Not a stub that does something harmless -- a stub that
+#: does nothing, 74,752 times over. Every byte is 0xC3, so the section's Shannon entropy
+#: is 0.0 and the filler contributes no entropy signal; the only thing it changes is size.
+TEXT_STUB = b"\xc3" * TEXT_BYTES
 
 #: Size of the high-entropy section. 48 KiB is enough for the entropy estimate to
 #: converge on ~8.0 while keeping the fixture small enough to commit comfortably.
