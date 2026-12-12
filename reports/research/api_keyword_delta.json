@@ -1,0 +1,98 @@
+{
+  "after": {
+    "parquet": "D:\\VOXA\\data\\processed\\ember_ransomware_v1.0.0.parquet",
+    "rule": "voxa.core.features.api_groups.is_suspicious (post-decision-5)",
+    "overall": {
+      "rows": 343755,
+      "mean": 3.0213,
+      "median": 0.0,
+      "std": 5.4106,
+      "min": 0,
+      "max": 54,
+      "zero_rows": 211082,
+      "zero_share": 0.614,
+      "p90": 12.0,
+      "p99": 22.0
+    },
+    "by_class": {
+      "benign": {
+        "rows": 335293,
+        "mean": 3.0355,
+        "median": 0.0,
+        "std": 5.4534,
+        "min": 0,
+        "max": 54,
+        "zero_rows": 207538,
+        "zero_share": 0.619,
+        "p90": 12.0,
+        "p99": 22.0
+      },
+      "ransomware": {
+        "rows": 8462,
+        "mean": 2.4557,
+        "median": 2.0,
+        "std": 3.2445,
+        "min": 0,
+        "max": 27,
+        "zero_rows": 3544,
+        "zero_share": 0.4188,
+        "p90": 7.0,
+        "p99": 15.0
+      }
+    }
+  },
+  "delta": {
+    "tar": "D:\\VOXA\\data\\raw\\ember\\ember_dataset_2018_2.tar.bz2",
+    "sample_per_member": 5000,
+    "rows_compared": 16775,
+    "rows_changed": 5497,
+    "rows_changed_share": 0.3277,
+    "rows_increased": 4910,
+    "rows_decreased": 587,
+    "mean_old": 3.3621,
+    "mean_new": 3.8187,
+    "mean_delta": 0.4566,
+    "verdict": "DECISION 5 CHANGED THE DATA",
+    "by_class_benign": {
+      "rows": 16369,
+      "mean_old": 3.3672,
+      "mean_new": 3.8263,
+      "mean_delta": 0.4591,
+      "rows_changed_share": 0.3255
+    },
+    "by_class_ransomware": {
+      "rows": 406,
+      "mean_old": 3.1576,
+      "mean_new": 3.5123,
+      "mean_delta": 0.3547,
+      "rows_changed_share": 0.4163
+    },
+    "top_disagreements": {
+      "new_only:createprocessw": 1823,
+      "new_only:createprocessa": 1811,
+      "new_only:setfileattributesw": 1443,
+      "new_only:setfileattributesa": 1314,
+      "new_only:regdeletekeya": 1160,
+      "new_only:copyfilea": 1106,
+      "new_only:regdeletekeyw": 1102,
+      "new_only:copyfilew": 1060,
+      "old_only:cryptreleasecontext": 575,
+      "new_only:winexec": 460,
+      "old_only:cryptgenrandom": 340,
+      "old_only:cryptdestroyhash": 280,
+      "old_only:cryptgethashparam": 222,
+      "new_only:createprocessasuserw": 182,
+      "new_only:copyfileexw": 89,
+      "new_only:regdeletekeyexw": 82,
+      "old_only:cryptqueryobject": 80,
+      "old_only:cryptmsgclose": 76,
+      "old_only:cryptmsggetparam": 70,
+      "old_only:cryptgetkeyparam": 59,
+      "old_only:bcryptopenalgorithmprovider": 58,
+      "old_only:cryptgetuserkey": 57,
+      "old_only:bcryptclosealgorithmprovider": 56,
+      "old_only:bcryptfinishhash": 55,
+      "old_only:bcryptdestroyhash": 53
+    }
+  }
+}

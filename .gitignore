@@ -1,6 +1,13 @@
 # Malware / PE samples and trained artifacts must never enter Git
 *.exe
 *.dll
+# Exception: tiny, self-authored, benign PE fixtures for Phase 2 unit tests
+# (scripts/build_pe_fixtures.py, scripts/build_malformed_fixtures.py) -- never a
+# live sample, safe to commit, and needed for the test suite to run at all.
+!tests/fixtures/pe/*.exe
+!tests/fixtures/pe/*.dll
+!tests/fixtures/malformed/*.exe
+!tests/fixtures/malformed/*.dll
 /data/raw/
 /data/interim/
 /data/processed/
@@ -33,3 +40,15 @@ logs/
 .DS_Store
 .vscode/
 .idea/
+
+# PyInstaller build output (Phase 9). The .spec files are source and ARE committed.
+/build/
+/dist/
+/scripts/_spike_artifacts/
+
+# Academic submission, not project source -- kept out of the public repo.
+VOXA_FYP_Phase-I_Chapter1.docx
+
+# Generated demo sample. Rebuild with `python -m scripts.build_demo_sample`; the
+# builder is deterministic, so the file is reproducible rather than stored.
+samples/

@@ -1,0 +1,194 @@
+{
+  "$defs": {
+    "ExplanationEntry": {
+      "description": "One ranked feature attribution, as rendered for an analyst. Mirrors\n`voxa.core.explain.FeatureAttribution` (Chunk 5.2) reduced to the fields\nworth persisting -- the `scan_explanations` table's columns.",
+      "properties": {
+        "attribution_value": {
+          "title": "Attribution Value",
+          "type": "number"
+        },
+        "feature_name": {
+          "title": "Feature Name",
+          "type": "string"
+        },
+        "rank": {
+          "title": "Rank",
+          "type": "integer"
+        },
+        "rendered_text": {
+          "title": "Rendered Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "feature_name",
+        "attribution_value",
+        "rank",
+        "rendered_text"
+      ],
+      "title": "ExplanationEntry",
+      "type": "object"
+    },
+    "StageTimings": {
+      "description": "Per-stage milliseconds (Chunk 6.2 task 6), so \"detection time\" in the\nevaluation is measured rather than estimated.\n\nThe engine fills in only the stages it actually runs (preprocess, xgboost,\ntabnet, ensemble); `extraction_ms` and `explain_ms` are filled in by Chunk\n6.3's orchestrator, which owns those stages. A stage left at 0.0 therefore\nmeans \"not run by this caller\", not \"took no time\".",
+      "properties": {
+        "ensemble_ms": {
+          "default": 0.0,
+          "title": "Ensemble Ms",
+          "type": "number"
+        },
+        "explain_ms": {
+          "default": 0.0,
+          "title": "Explain Ms",
+          "type": "number"
+        },
+        "extraction_ms": {
+          "default": 0.0,
+          "title": "Extraction Ms",
+          "type": "number"
+        },
+        "preprocess_ms": {
+          "default": 0.0,
+          "title": "Preprocess Ms",
+          "type": "number"
+        },
+        "tabnet_ms": {
+          "default": 0.0,
+          "title": "Tabnet Ms",
+          "type": "number"
+        },
+        "xgboost_ms": {
+          "default": 0.0,
+          "title": "Xgboost Ms",
+          "type": "number"
+        }
+      },
+      "title": "StageTimings",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "duration_ms": {
+      "title": "Duration Ms",
+      "type": "number"
+    },
+    "ensemble_confidence": {
+      "title": "Ensemble Confidence",
+      "type": "number"
+    },
+    "error_message": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error Message"
+    },
+    "explanations": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ExplanationEntry"
+      },
+      "title": "Explanations",
+      "type": "array"
+    },
+    "features": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Features",
+      "type": "object"
+    },
+    "file_name": {
+      "title": "File Name",
+      "type": "string"
+    },
+    "file_path": {
+      "title": "File Path",
+      "type": "string"
+    },
+    "file_size": {
+      "title": "File Size",
+      "type": "integer"
+    },
+    "model_version": {
+      "title": "Model Version",
+      "type": "string"
+    },
+    "models_agreed": {
+      "title": "Models Agreed",
+      "type": "boolean"
+    },
+    "scanned_at": {
+      "format": "date-time",
+      "title": "Scanned At",
+      "type": "string"
+    },
+    "sha256": {
+      "title": "Sha256",
+      "type": "string"
+    },
+    "spec_version": {
+      "title": "Spec Version",
+      "type": "string"
+    },
+    "suspicious_characteristics": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Suspicious Characteristics",
+      "type": "array"
+    },
+    "tabnet_probability": {
+      "title": "Tabnet Probability",
+      "type": "number"
+    },
+    "timings": {
+      "$ref": "#/$defs/StageTimings",
+      "default": {
+        "ensemble_ms": 0.0,
+        "explain_ms": 0.0,
+        "extraction_ms": 0.0,
+        "preprocess_ms": 0.0,
+        "tabnet_ms": 0.0,
+        "xgboost_ms": 0.0
+      }
+    },
+    "verdict": {
+      "enum": [
+        "ransomware",
+        "benign",
+        "error"
+      ],
+      "title": "Verdict",
+      "type": "string"
+    },
+    "xgb_probability": {
+      "title": "Xgb Probability",
+      "type": "number"
+    }
+  },
+  "required": [
+    "file_name",
+    "file_path",
+    "sha256",
+    "file_size",
+    "scanned_at",
+    "verdict",
+    "ensemble_confidence",
+    "xgb_probability",
+    "tabnet_probability",
+    "models_agreed",
+    "model_version",
+    "spec_version",
+    "duration_ms",
+    "features"
+  ],
+  "title": "ScanResult",
+  "type": "object"
+}

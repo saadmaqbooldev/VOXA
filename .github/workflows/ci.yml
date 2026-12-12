@@ -19,7 +19,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          pip install -e ".[dev,eda,training]"
 
       - name: Lint (ruff)
         run: ruff check .
@@ -30,5 +30,23 @@ jobs:
       - name: Type check (mypy)
         run: mypy voxa training
 
-      - name: Test
+      - name: Execution-primitive guard
+        run: python scripts/check_execution_guard.py
+
+      # Chunk 8.2 task 5: the overall floor lives in pyproject's addopts
+      # (--cov-fail-under=80), so it applies to a local run too.
+      - name: Test (enforces the 80% overall coverage floor)
         run: pytest
+
+      # The second, stricter floor for voxa/core. A `coverage report` over the
+      # data file pytest just wrote, not a second test run -- the suite takes
+      # ~3 minutes and running it twice to check one number would be waste.
+      - name: Coverage floor for voxa/core (90%)
+        run: coverage report --include="voxa/core/*" --fail-under=90
+
+      # Chunk 8.2 task 3: the regression baseline must match the committed
+      # expectations. Run explicitly as well as via the suite so a failure here
+      # reads as "the model's behaviour changed" rather than as a generic test
+      # failure.
+      - name: Regression suite (recorded verdicts)
+        run: pytest tests/regression -q --no-cov

@@ -1,0 +1,1425 @@
+{
+  "table_rows": 343755,
+  "table_class_counts": {
+    "benign": 335293,
+    "ransomware": 8462
+  },
+  "ransomware_families": 14,
+  "feature_spec_version": "1.0.0",
+  "partitions": [
+    {
+      "scenario": "random",
+      "seed": 0,
+      "notes": {},
+      "train": {
+        "rows": 206253,
+        "ransomware": 5077,
+        "benign": 201176,
+        "positive_rate": 0.024615399533582542,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrab",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "reveton",
+          "ryuk",
+          "stop",
+          "tescrypt",
+          "virlock",
+          "wannacry",
+          "xorist"
+        ]
+      },
+      "val_a": {
+        "rows": 34375,
+        "ransomware": 839,
+        "benign": 33536,
+        "positive_rate": 0.02440727272727273,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrab",
+          "gandcrypt",
+          "locky",
+          "petya",
+          "reveton",
+          "ryuk",
+          "virlock",
+          "wannacry",
+          "xorist"
+        ]
+      },
+      "val_b": {
+        "rows": 34376,
+        "ransomware": 853,
+        "benign": 33523,
+        "positive_rate": 0.024813823597858973,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrab",
+          "gandcrypt",
+          "locky",
+          "petya",
+          "ryuk",
+          "virlock",
+          "wannacry"
+        ]
+      },
+      "test": {
+        "rows": 68751,
+        "ransomware": 1693,
+        "benign": 67058,
+        "positive_rate": 0.02462509636223473,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrab",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "reveton",
+          "virlock",
+          "wannacry",
+          "xorist"
+        ]
+      }
+    },
+    {
+      "scenario": "random",
+      "seed": 1,
+      "notes": {},
+      "train": {
+        "rows": 206253,
+        "ransomware": 5077,
+        "benign": 201176,
+        "positive_rate": 0.024615399533582542,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrab",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "reveton",
+          "ryuk",
+          "stop",
+          "tescrypt",
+          "virlock",
+          "wannacry",
+          "xorist"
+        ]
+      },
+      "val_a": {
+        "rows": 34375,
+        "ransomware": 866,
+        "benign": 33509,
+        "positive_rate": 0.025192727272727273,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrab",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "virlock",
+          "wannacry",
+          "xorist"
+        ]
+      },
+      "val_b": {
+        "rows": 34376,
+        "ransomware": 826,
+        "benign": 33550,
+        "positive_rate": 0.024028391901326506,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrab",
+          "gandcrypt",
+          "locky",
+          "petya",
+          "ryuk",
+          "virlock",
+          "wannacry",
+          "xorist"
+        ]
+      },
+      "test": {
+        "rows": 68751,
+        "ransomware": 1693,
+        "benign": 67058,
+        "positive_rate": 0.02462509636223473,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrab",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "reveton",
+          "ryuk",
+          "virlock",
+          "wannacry",
+          "xorist"
+        ]
+      }
+    },
+    {
+      "scenario": "random",
+      "seed": 2,
+      "notes": {},
+      "train": {
+        "rows": 206253,
+        "ransomware": 5077,
+        "benign": 201176,
+        "positive_rate": 0.024615399533582542,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrab",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "reveton",
+          "ryuk",
+          "tescrypt",
+          "virlock",
+          "wannacry",
+          "xorist"
+        ]
+      },
+      "val_a": {
+        "rows": 34375,
+        "ransomware": 846,
+        "benign": 33529,
+        "positive_rate": 0.02461090909090909,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrab",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "stop",
+          "virlock",
+          "wannacry",
+          "xorist"
+        ]
+      },
+      "val_b": {
+        "rows": 34376,
+        "ransomware": 846,
+        "benign": 33530,
+        "positive_rate": 0.02461019315801722,
+        "families": [
+          "cerber",
+          "gandcrab",
+          "gandcrypt",
+          "jigsaw",
+          "petya",
+          "ryuk",
+          "virlock",
+          "wannacry"
+        ]
+      },
+      "test": {
+        "rows": 68751,
+        "ransomware": 1693,
+        "benign": 67058,
+        "positive_rate": 0.02462509636223473,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrab",
+          "gandcrypt",
+          "jigsaw",
+          "petya",
+          "reveton",
+          "ryuk",
+          "virlock",
+          "wannacry",
+          "xorist"
+        ]
+      }
+    },
+    {
+      "scenario": "random",
+      "seed": 3,
+      "notes": {},
+      "train": {
+        "rows": 206253,
+        "ransomware": 5077,
+        "benign": 201176,
+        "positive_rate": 0.024615399533582542,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrab",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "reveton",
+          "ryuk",
+          "stop",
+          "tescrypt",
+          "virlock",
+          "wannacry",
+          "xorist"
+        ]
+      },
+      "val_a": {
+        "rows": 34375,
+        "ransomware": 859,
+        "benign": 33516,
+        "positive_rate": 0.02498909090909091,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrab",
+          "gandcrypt",
+          "jigsaw",
+          "petya",
+          "ryuk",
+          "virlock",
+          "wannacry",
+          "xorist"
+        ]
+      },
+      "val_b": {
+        "rows": 34376,
+        "ransomware": 833,
+        "benign": 33543,
+        "positive_rate": 0.024232022341168256,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrab",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "ryuk",
+          "tescrypt",
+          "virlock",
+          "wannacry"
+        ]
+      },
+      "test": {
+        "rows": 68751,
+        "ransomware": 1693,
+        "benign": 67058,
+        "positive_rate": 0.02462509636223473,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrab",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "ryuk",
+          "virlock",
+          "wannacry",
+          "xorist"
+        ]
+      }
+    },
+    {
+      "scenario": "random",
+      "seed": 4,
+      "notes": {},
+      "train": {
+        "rows": 206253,
+        "ransomware": 5077,
+        "benign": 201176,
+        "positive_rate": 0.024615399533582542,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrab",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "reveton",
+          "ryuk",
+          "stop",
+          "tescrypt",
+          "virlock",
+          "wannacry",
+          "xorist"
+        ]
+      },
+      "val_a": {
+        "rows": 34375,
+        "ransomware": 883,
+        "benign": 33492,
+        "positive_rate": 0.02568727272727273,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrab",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "virlock",
+          "wannacry",
+          "xorist"
+        ]
+      },
+      "val_b": {
+        "rows": 34376,
+        "ransomware": 809,
+        "benign": 33567,
+        "positive_rate": 0.023533860833139398,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrab",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "reveton",
+          "ryuk",
+          "virlock",
+          "wannacry",
+          "xorist"
+        ]
+      },
+      "test": {
+        "rows": 68751,
+        "ransomware": 1693,
+        "benign": 67058,
+        "positive_rate": 0.02462509636223473,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrab",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "ryuk",
+          "stop",
+          "virlock",
+          "wannacry",
+          "xorist"
+        ]
+      }
+    },
+    {
+      "scenario": "family",
+      "seed": 0,
+      "notes": {
+        "family_assignment": {
+          "wannacry": "train",
+          "reveton": "train",
+          "cerber": "train",
+          "xorist": "val",
+          "petya": "test",
+          "crysis": "val",
+          "tescrypt": "val",
+          "virlock": "test",
+          "gandcrypt": "test",
+          "jigsaw": "val",
+          "locky": "val",
+          "stop": "val",
+          "ryuk": "val",
+          "gandcrab": "val"
+        },
+        "ransomware_rows_per_partition": {
+          "train": 3893,
+          "val": 1116,
+          "test": 3453
+        },
+        "families_per_partition": {
+          "train": 3,
+          "val": 8,
+          "test": 3
+        },
+        "min_families_per_partition": 3,
+        "dominant_family_share": {
+          "train": 0.8656563061905985,
+          "val": 0.9292114695340502,
+          "test": 0.9029829134086301
+        },
+        "realised_shares": {
+          "train": 0.46005672417868115,
+          "val": 0.1318837154337036,
+          "test": 0.4080595603876152
+        },
+        "target_shares": {
+          "train": 0.6,
+          "val": 0.2,
+          "test": 0.2
+        },
+        "largest_family": "wannacry",
+        "deterministically_placed": [
+          "wannacry"
+        ],
+        "family_count": 14
+      },
+      "train": {
+        "rows": 205069,
+        "ransomware": 3893,
+        "benign": 201176,
+        "positive_rate": 0.018983854214922782,
+        "families": [
+          "cerber",
+          "reveton",
+          "wannacry"
+        ]
+      },
+      "val_a": {
+        "rows": 34087,
+        "ransomware": 563,
+        "benign": 33524,
+        "positive_rate": 0.016516560565611522,
+        "families": [
+          "crysis",
+          "gandcrab",
+          "jigsaw",
+          "locky",
+          "ryuk",
+          "stop",
+          "xorist"
+        ]
+      },
+      "val_b": {
+        "rows": 34088,
+        "ransomware": 553,
+        "benign": 33535,
+        "positive_rate": 0.016222717671908003,
+        "families": [
+          "crysis",
+          "gandcrab",
+          "jigsaw",
+          "locky",
+          "ryuk",
+          "stop",
+          "tescrypt",
+          "xorist"
+        ]
+      },
+      "test": {
+        "rows": 70511,
+        "ransomware": 3453,
+        "benign": 67058,
+        "positive_rate": 0.04897108252613067,
+        "families": [
+          "gandcrypt",
+          "petya",
+          "virlock"
+        ]
+      }
+    },
+    {
+      "scenario": "family",
+      "seed": 1,
+      "notes": {
+        "family_assignment": {
+          "wannacry": "train",
+          "gandcrab": "train",
+          "reveton": "val",
+          "xorist": "test",
+          "locky": "val",
+          "tescrypt": "val",
+          "petya": "test",
+          "crysis": "test",
+          "ryuk": "train",
+          "virlock": "val",
+          "cerber": "test",
+          "stop": "test",
+          "jigsaw": "test",
+          "gandcrypt": "test"
+        },
+        "ransomware_rows_per_partition": {
+          "train": 4419,
+          "val": 3135,
+          "test": 908
+        },
+        "families_per_partition": {
+          "train": 3,
+          "val": 4,
+          "test": 7
+        },
+        "min_families_per_partition": 3,
+        "dominant_family_share": {
+          "train": 0.7626159764652637,
+          "val": 0.9945773524720893,
+          "test": 0.5715859030837004
+        },
+        "realised_shares": {
+          "train": 0.5222169699834555,
+          "val": 0.37047979201134484,
+          "test": 0.10730323800519971
+        },
+        "target_shares": {
+          "train": 0.6,
+          "val": 0.2,
+          "test": 0.2
+        },
+        "largest_family": "wannacry",
+        "deterministically_placed": [
+          "wannacry"
+        ],
+        "family_count": 14
+      },
+      "train": {
+        "rows": 205595,
+        "ransomware": 4419,
+        "benign": 201176,
+        "positive_rate": 0.02149371336851577,
+        "families": [
+          "gandcrab",
+          "ryuk",
+          "wannacry"
+        ]
+      },
+      "val_a": {
+        "rows": 35097,
+        "ransomware": 1565,
+        "benign": 33532,
+        "positive_rate": 0.04459070575832692,
+        "families": [
+          "locky",
+          "reveton",
+          "tescrypt",
+          "virlock"
+        ]
+      },
+      "val_b": {
+        "rows": 35097,
+        "ransomware": 1570,
+        "benign": 33527,
+        "positive_rate": 0.044733168077043625,
+        "families": [
+          "locky",
+          "reveton",
+          "virlock"
+        ]
+      },
+      "test": {
+        "rows": 67966,
+        "ransomware": 908,
+        "benign": 67058,
+        "positive_rate": 0.01335962098696407,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrypt",
+          "jigsaw",
+          "petya",
+          "stop",
+          "xorist"
+        ]
+      }
+    },
+    {
+      "scenario": "family",
+      "seed": 2,
+      "notes": {
+        "family_assignment": {
+          "wannacry": "train",
+          "cerber": "train",
+          "reveton": "val",
+          "xorist": "test",
+          "virlock": "val",
+          "jigsaw": "test",
+          "locky": "test",
+          "tescrypt": "train",
+          "stop": "val",
+          "crysis": "test",
+          "gandcrypt": "test",
+          "petya": "test",
+          "ryuk": "test",
+          "gandcrab": "test"
+        },
+        "ransomware_rows_per_partition": {
+          "train": 3891,
+          "val": 3124,
+          "test": 1447
+        },
+        "families_per_partition": {
+          "train": 3,
+          "val": 3,
+          "test": 8
+        },
+        "min_families_per_partition": 3,
+        "dominant_family_share": {
+          "train": 0.8661012593163712,
+          "val": 0.9980793854033291,
+          "test": 0.7166551485832757
+        },
+        "realised_shares": {
+          "train": 0.4598203734341763,
+          "val": 0.3691798629165682,
+          "test": 0.17099976364925548
+        },
+        "target_shares": {
+          "train": 0.6,
+          "val": 0.2,
+          "test": 0.2
+        },
+        "largest_family": "wannacry",
+        "deterministically_placed": [
+          "wannacry"
+        ],
+        "family_count": 14
+      },
+      "train": {
+        "rows": 205067,
+        "ransomware": 3891,
+        "benign": 201176,
+        "positive_rate": 0.01897428645272033,
+        "families": [
+          "cerber",
+          "tescrypt",
+          "wannacry"
+        ]
+      },
+      "val_a": {
+        "rows": 35091,
+        "ransomware": 1559,
+        "benign": 33532,
+        "positive_rate": 0.044427346043144966,
+        "families": [
+          "stop",
+          "virlock"
+        ]
+      },
+      "val_b": {
+        "rows": 35092,
+        "ransomware": 1565,
+        "benign": 33527,
+        "positive_rate": 0.04459705915878263,
+        "families": [
+          "reveton",
+          "virlock"
+        ]
+      },
+      "test": {
+        "rows": 68505,
+        "ransomware": 1447,
+        "benign": 67058,
+        "positive_rate": 0.021122545799576672,
+        "families": [
+          "crysis",
+          "gandcrab",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "ryuk",
+          "xorist"
+        ]
+      }
+    },
+    {
+      "scenario": "family",
+      "seed": 3,
+      "notes": {
+        "family_assignment": {
+          "wannacry": "train",
+          "locky": "train",
+          "tescrypt": "train",
+          "cerber": "val",
+          "stop": "test",
+          "virlock": "test",
+          "gandcrab": "val",
+          "petya": "val",
+          "xorist": "test",
+          "jigsaw": "train",
+          "reveton": "train",
+          "crysis": "train",
+          "gandcrypt": "train",
+          "ryuk": "train"
+        },
+        "ransomware_rows_per_partition": {
+          "train": 3653,
+          "val": 1674,
+          "test": 3135
+        },
+        "families_per_partition": {
+          "train": 8,
+          "val": 3,
+          "test": 3
+        },
+        "min_families_per_partition": 3,
+        "dominant_family_share": {
+          "train": 0.9225294278675061,
+          "val": 0.6194743130227002,
+          "test": 0.9945773524720893
+        },
+        "realised_shares": {
+          "train": 0.4316946348380997,
+          "val": 0.19782557315055543,
+          "test": 0.37047979201134484
+        },
+        "target_shares": {
+          "train": 0.6,
+          "val": 0.2,
+          "test": 0.2
+        },
+        "largest_family": "wannacry",
+        "deterministically_placed": [
+          "wannacry"
+        ],
+        "family_count": 14
+      },
+      "train": {
+        "rows": 204829,
+        "ransomware": 3653,
+        "benign": 201176,
+        "positive_rate": 0.017834388685195945,
+        "families": [
+          "crysis",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "reveton",
+          "ryuk",
+          "tescrypt",
+          "wannacry"
+        ]
+      },
+      "val_a": {
+        "rows": 34366,
+        "ransomware": 833,
+        "benign": 33533,
+        "positive_rate": 0.024239073502880754,
+        "families": [
+          "cerber",
+          "gandcrab",
+          "petya"
+        ]
+      },
+      "val_b": {
+        "rows": 34367,
+        "ransomware": 841,
+        "benign": 33526,
+        "positive_rate": 0.024471149649372945,
+        "families": [
+          "cerber",
+          "gandcrab",
+          "petya"
+        ]
+      },
+      "test": {
+        "rows": 70193,
+        "ransomware": 3135,
+        "benign": 67058,
+        "positive_rate": 0.04466257319105894,
+        "families": [
+          "stop",
+          "virlock",
+          "xorist"
+        ]
+      }
+    },
+    {
+      "scenario": "family",
+      "seed": 4,
+      "notes": {
+        "family_assignment": {
+          "wannacry": "train",
+          "gandcrab": "train",
+          "locky": "val",
+          "virlock": "test",
+          "cerber": "val",
+          "tescrypt": "val",
+          "xorist": "train",
+          "reveton": "test",
+          "ryuk": "test",
+          "jigsaw": "val",
+          "petya": "val",
+          "gandcrypt": "val",
+          "crysis": "val",
+          "stop": "val"
+        },
+        "ransomware_rows_per_partition": {
+          "train": 4422,
+          "val": 906,
+          "test": 3134
+        },
+        "families_per_partition": {
+          "train": 3,
+          "val": 8,
+          "test": 3
+        },
+        "min_families_per_partition": 3,
+        "dominant_family_share": {
+          "train": 0.7620985979194934,
+          "val": 0.5728476821192053,
+          "test": 0.9948947032546267
+        },
+        "realised_shares": {
+          "train": 0.5225714961002127,
+          "val": 0.10706688726069487,
+          "test": 0.3703616166390924
+        },
+        "target_shares": {
+          "train": 0.6,
+          "val": 0.2,
+          "test": 0.2
+        },
+        "largest_family": "wannacry",
+        "deterministically_placed": [
+          "wannacry"
+        ],
+        "family_count": 14
+      },
+      "train": {
+        "rows": 205598,
+        "ransomware": 4422,
+        "benign": 201176,
+        "positive_rate": 0.02150799132287279,
+        "families": [
+          "gandcrab",
+          "wannacry",
+          "xorist"
+        ]
+      },
+      "val_a": {
+        "rows": 33982,
+        "ransomware": 437,
+        "benign": 33545,
+        "positive_rate": 0.012859749279030075,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "stop",
+          "tescrypt"
+        ]
+      },
+      "val_b": {
+        "rows": 33983,
+        "ransomware": 469,
+        "benign": 33514,
+        "positive_rate": 0.013801018156136892,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya"
+        ]
+      },
+      "test": {
+        "rows": 70192,
+        "ransomware": 3134,
+        "benign": 67058,
+        "positive_rate": 0.04464896284476864,
+        "families": [
+          "reveton",
+          "ryuk",
+          "virlock"
+        ]
+      }
+    },
+    {
+      "scenario": "temporal",
+      "seed": 0,
+      "notes": {
+        "months_total": 141,
+        "months_with_both_classes": 12,
+        "months_dropped_single_class": 129,
+        "train_months": [
+          "2018-01",
+          "2018-02",
+          "2018-03",
+          "2018-04",
+          "2018-05",
+          "2018-06",
+          "2018-07"
+        ],
+        "val_months": [
+          "2018-08",
+          "2018-09"
+        ],
+        "test_months": [
+          "2018-10",
+          "2018-11",
+          "2018-12"
+        ],
+        "restriction": "Only months containing both classes are used. See docs/limitations.md \u00a74: a naive cut across all months gives a mostly-positive test set and a misleadingly higher AUC."
+      },
+      "train": {
+        "rows": 148595,
+        "ransomware": 3733,
+        "benign": 144862,
+        "positive_rate": 0.02512197584037148,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrab",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "reveton",
+          "tescrypt",
+          "virlock",
+          "wannacry",
+          "xorist"
+        ]
+      },
+      "val_a": {
+        "rows": 21880,
+        "ransomware": 1050,
+        "benign": 20830,
+        "positive_rate": 0.047989031078610606,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrab",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "ryuk",
+          "stop",
+          "virlock",
+          "wannacry"
+        ]
+      },
+      "val_b": {
+        "rows": 21880,
+        "ransomware": 1045,
+        "benign": 20835,
+        "positive_rate": 0.04776051188299817,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrab",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "reveton",
+          "ryuk",
+          "virlock",
+          "wannacry",
+          "xorist"
+        ]
+      },
+      "test": {
+        "rows": 103130,
+        "ransomware": 2634,
+        "benign": 100496,
+        "positive_rate": 0.025540579850673907,
+        "families": [
+          "cerber",
+          "crysis",
+          "gandcrab",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "stop",
+          "virlock",
+          "wannacry"
+        ]
+      }
+    },
+    {
+      "scenario": "unseen_family",
+      "seed": 0,
+      "notes": {
+        "held_out_families": [
+          "crysis",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "reveton",
+          "ryuk",
+          "stop",
+          "tescrypt",
+          "xorist"
+        ],
+        "held_out_rows": 418,
+        "pool_ransomware_rows": 8044,
+        "benign_test_rows": 67058,
+        "note": "The held-out families are fixed by the data, so across seeds only the benign rows and the pool's train/val division vary."
+      },
+      "train": {
+        "rows": 207209,
+        "ransomware": 6033,
+        "benign": 201176,
+        "positive_rate": 0.029115530696060498,
+        "families": [
+          "cerber",
+          "gandcrab",
+          "virlock",
+          "wannacry"
+        ]
+      },
+      "val_a": {
+        "rows": 34535,
+        "ransomware": 971,
+        "benign": 33564,
+        "positive_rate": 0.028116403648472565,
+        "families": [
+          "cerber",
+          "gandcrab",
+          "virlock",
+          "wannacry"
+        ]
+      },
+      "val_b": {
+        "rows": 34535,
+        "ransomware": 1040,
+        "benign": 33495,
+        "positive_rate": 0.030114376719270305,
+        "families": [
+          "cerber",
+          "gandcrab",
+          "virlock",
+          "wannacry"
+        ]
+      },
+      "test": {
+        "rows": 67476,
+        "ransomware": 418,
+        "benign": 67058,
+        "positive_rate": 0.006194795186436659,
+        "families": [
+          "crysis",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "reveton",
+          "ryuk",
+          "stop",
+          "tescrypt",
+          "xorist"
+        ]
+      }
+    },
+    {
+      "scenario": "unseen_family",
+      "seed": 1,
+      "notes": {
+        "held_out_families": [
+          "crysis",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "reveton",
+          "ryuk",
+          "stop",
+          "tescrypt",
+          "xorist"
+        ],
+        "held_out_rows": 418,
+        "pool_ransomware_rows": 8044,
+        "benign_test_rows": 67058,
+        "note": "The held-out families are fixed by the data, so across seeds only the benign rows and the pool's train/val division vary."
+      },
+      "train": {
+        "rows": 207209,
+        "ransomware": 6033,
+        "benign": 201176,
+        "positive_rate": 0.029115530696060498,
+        "families": [
+          "cerber",
+          "gandcrab",
+          "virlock",
+          "wannacry"
+        ]
+      },
+      "val_a": {
+        "rows": 34535,
+        "ransomware": 995,
+        "benign": 33540,
+        "positive_rate": 0.02881135080353265,
+        "families": [
+          "cerber",
+          "gandcrab",
+          "virlock",
+          "wannacry"
+        ]
+      },
+      "val_b": {
+        "rows": 34535,
+        "ransomware": 1016,
+        "benign": 33519,
+        "positive_rate": 0.02941942956421022,
+        "families": [
+          "cerber",
+          "gandcrab",
+          "virlock",
+          "wannacry"
+        ]
+      },
+      "test": {
+        "rows": 67476,
+        "ransomware": 418,
+        "benign": 67058,
+        "positive_rate": 0.006194795186436659,
+        "families": [
+          "crysis",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "reveton",
+          "ryuk",
+          "stop",
+          "tescrypt",
+          "xorist"
+        ]
+      }
+    },
+    {
+      "scenario": "unseen_family",
+      "seed": 2,
+      "notes": {
+        "held_out_families": [
+          "crysis",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "reveton",
+          "ryuk",
+          "stop",
+          "tescrypt",
+          "xorist"
+        ],
+        "held_out_rows": 418,
+        "pool_ransomware_rows": 8044,
+        "benign_test_rows": 67058,
+        "note": "The held-out families are fixed by the data, so across seeds only the benign rows and the pool's train/val division vary."
+      },
+      "train": {
+        "rows": 207209,
+        "ransomware": 6033,
+        "benign": 201176,
+        "positive_rate": 0.029115530696060498,
+        "families": [
+          "cerber",
+          "gandcrab",
+          "virlock",
+          "wannacry"
+        ]
+      },
+      "val_a": {
+        "rows": 34535,
+        "ransomware": 998,
+        "benign": 33537,
+        "positive_rate": 0.02889821919791516,
+        "families": [
+          "cerber",
+          "gandcrab",
+          "virlock",
+          "wannacry"
+        ]
+      },
+      "val_b": {
+        "rows": 34535,
+        "ransomware": 1013,
+        "benign": 33522,
+        "positive_rate": 0.02933256116982771,
+        "families": [
+          "cerber",
+          "gandcrab",
+          "virlock",
+          "wannacry"
+        ]
+      },
+      "test": {
+        "rows": 67476,
+        "ransomware": 418,
+        "benign": 67058,
+        "positive_rate": 0.006194795186436659,
+        "families": [
+          "crysis",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "reveton",
+          "ryuk",
+          "stop",
+          "tescrypt",
+          "xorist"
+        ]
+      }
+    },
+    {
+      "scenario": "unseen_family",
+      "seed": 3,
+      "notes": {
+        "held_out_families": [
+          "crysis",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "reveton",
+          "ryuk",
+          "stop",
+          "tescrypt",
+          "xorist"
+        ],
+        "held_out_rows": 418,
+        "pool_ransomware_rows": 8044,
+        "benign_test_rows": 67058,
+        "note": "The held-out families are fixed by the data, so across seeds only the benign rows and the pool's train/val division vary."
+      },
+      "train": {
+        "rows": 207209,
+        "ransomware": 6033,
+        "benign": 201176,
+        "positive_rate": 0.029115530696060498,
+        "families": [
+          "cerber",
+          "gandcrab",
+          "virlock",
+          "wannacry"
+        ]
+      },
+      "val_a": {
+        "rows": 34535,
+        "ransomware": 1008,
+        "benign": 33527,
+        "positive_rate": 0.029187780512523527,
+        "families": [
+          "cerber",
+          "gandcrab",
+          "virlock",
+          "wannacry"
+        ]
+      },
+      "val_b": {
+        "rows": 34535,
+        "ransomware": 1003,
+        "benign": 33532,
+        "positive_rate": 0.029042999855219343,
+        "families": [
+          "cerber",
+          "gandcrab",
+          "virlock",
+          "wannacry"
+        ]
+      },
+      "test": {
+        "rows": 67476,
+        "ransomware": 418,
+        "benign": 67058,
+        "positive_rate": 0.006194795186436659,
+        "families": [
+          "crysis",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "reveton",
+          "ryuk",
+          "stop",
+          "tescrypt",
+          "xorist"
+        ]
+      }
+    },
+    {
+      "scenario": "unseen_family",
+      "seed": 4,
+      "notes": {
+        "held_out_families": [
+          "crysis",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "reveton",
+          "ryuk",
+          "stop",
+          "tescrypt",
+          "xorist"
+        ],
+        "held_out_rows": 418,
+        "pool_ransomware_rows": 8044,
+        "benign_test_rows": 67058,
+        "note": "The held-out families are fixed by the data, so across seeds only the benign rows and the pool's train/val division vary."
+      },
+      "train": {
+        "rows": 207209,
+        "ransomware": 6033,
+        "benign": 201176,
+        "positive_rate": 0.029115530696060498,
+        "families": [
+          "cerber",
+          "gandcrab",
+          "virlock",
+          "wannacry"
+        ]
+      },
+      "val_a": {
+        "rows": 34535,
+        "ransomware": 984,
+        "benign": 33551,
+        "positive_rate": 0.028492833357463443,
+        "families": [
+          "cerber",
+          "gandcrab",
+          "virlock",
+          "wannacry"
+        ]
+      },
+      "val_b": {
+        "rows": 34535,
+        "ransomware": 1027,
+        "benign": 33508,
+        "positive_rate": 0.029737947010279427,
+        "families": [
+          "cerber",
+          "gandcrab",
+          "virlock",
+          "wannacry"
+        ]
+      },
+      "test": {
+        "rows": 67476,
+        "ransomware": 418,
+        "benign": 67058,
+        "positive_rate": 0.006194795186436659,
+        "families": [
+          "crysis",
+          "gandcrypt",
+          "jigsaw",
+          "locky",
+          "petya",
+          "reveton",
+          "ryuk",
+          "stop",
+          "tescrypt",
+          "xorist"
+        ]
+      }
+    }
+  ],
+  "failures": []
+}

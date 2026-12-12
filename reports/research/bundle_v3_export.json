@@ -1,0 +1,274 @@
+{
+  "bundle_version": "bundle_v3",
+  "generated_at": "2026-12-10T06:33:18+00:00",
+  "scenario": "random",
+  "seed": 0,
+  "sample": null,
+  "strategy": "weighted",
+  "partition": {
+    "scenario": "random",
+    "seed": 0,
+    "notes": {},
+    "train": {
+      "rows": 206253,
+      "ransomware": 5077,
+      "benign": 201176,
+      "positive_rate": 0.024615399533582542,
+      "families": [
+        "cerber",
+        "crysis",
+        "gandcrab",
+        "gandcrypt",
+        "jigsaw",
+        "locky",
+        "petya",
+        "reveton",
+        "ryuk",
+        "stop",
+        "tescrypt",
+        "virlock",
+        "wannacry",
+        "xorist"
+      ]
+    },
+    "val_a": {
+      "rows": 34375,
+      "ransomware": 839,
+      "benign": 33536,
+      "positive_rate": 0.02440727272727273,
+      "families": [
+        "cerber",
+        "crysis",
+        "gandcrab",
+        "gandcrypt",
+        "locky",
+        "petya",
+        "reveton",
+        "ryuk",
+        "virlock",
+        "wannacry",
+        "xorist"
+      ]
+    },
+    "val_b": {
+      "rows": 34376,
+      "ransomware": 853,
+      "benign": 33523,
+      "positive_rate": 0.024813823597858973,
+      "families": [
+        "cerber",
+        "crysis",
+        "gandcrab",
+        "gandcrypt",
+        "locky",
+        "petya",
+        "ryuk",
+        "virlock",
+        "wannacry"
+      ]
+    },
+    "test": {
+      "rows": 68751,
+      "ransomware": 1693,
+      "benign": 67058,
+      "positive_rate": 0.02462509636223473,
+      "families": [
+        "cerber",
+        "crysis",
+        "gandcrab",
+        "gandcrypt",
+        "jigsaw",
+        "locky",
+        "petya",
+        "reveton",
+        "virlock",
+        "wannacry",
+        "xorist"
+      ]
+    }
+  },
+  "degenerate_features": [
+    "size_of_initialized_data",
+    "size_of_uninitialized_data",
+    "address_of_entry_point",
+    "image_base"
+  ],
+  "calibration": {
+    "xgboost": {
+      "method": "isotonic",
+      "selection": "lowest 5-fold out-of-fold Brier inside the calibration half",
+      "cv_brier": {
+        "isotonic": 0.0007964766844311391,
+        "sigmoid": 0.0008211284210482877
+      },
+      "reason": null
+    },
+    "tabnet": {
+      "method": "isotonic",
+      "selection": "lowest 5-fold out-of-fold Brier inside the calibration half",
+      "cv_brier": {
+        "isotonic": 0.0027780676856222217,
+        "sigmoid": 0.005770282897238748
+      },
+      "reason": null
+    }
+  },
+  "fit_seconds": {
+    "xgboost": 4.86,
+    "tabnet": 5011.73
+  },
+  "weight_selection": {
+    "weight": 0.95,
+    "criterion": "average precision on the ensemble-fitting half",
+    "tie_break": "closest to 0.5 among equally-scoring weights",
+    "tied_weights": 1,
+    "grid_scores": {
+      "0.0": 0.962028,
+      "0.05": 0.974117,
+      "0.1": 0.976083,
+      "0.15": 0.977044,
+      "0.2": 0.978527,
+      "0.25": 0.978956,
+      "0.3": 0.980718,
+      "0.35": 0.981349,
+      "0.4": 0.981642,
+      "0.45": 0.98256,
+      "0.5": 0.983071,
+      "0.55": 0.98322,
+      "0.6": 0.983262,
+      "0.65": 0.983758,
+      "0.7": 0.984291,
+      "0.75": 0.984333,
+      "0.8": 0.984635,
+      "0.85": 0.984995,
+      "0.9": 0.985247,
+      "0.95": 0.985605,
+      "1.0": 0.984283
+    },
+    "best_score": 0.9856049736479947
+  },
+  "threshold_selection": {
+    "threshold": 0.5,
+    "source": "fixed at 0.5; verified on the val_b threshold half",
+    "val_fpr": 0.00023869196801527628,
+    "val_recall": 0.9627906976744186,
+    "target_fpr": 0.001,
+    "target_met": true,
+    "tuned_alternative": {
+      "threshold": 0.20574534161490682,
+      "target_fpr": 0.001,
+      "target_met": true,
+      "val_fpr": 0.0004177109440267335,
+      "val_tpr": 0.9651162790697675
+    },
+    "rationale": "0.5 already meets the target, so every FPR-tuned threshold is looser and scores worse on F1"
+  },
+  "test_expectation": {
+    "ensemble": {
+      "threshold": 0.5,
+      "n": 68751,
+      "positives": 1693,
+      "accuracy": 0.9986472924030196,
+      "precision": 0.982509047044632,
+      "recall": 0.9621972829297105,
+      "f1": 0.97224709042077,
+      "roc_auc": 0.998573820580458,
+      "pr_auc": 0.988801594740887,
+      "brier": 0.0010601278946544656,
+      "false_positive_rate": 0.00043246145128098066,
+      "false_negative_rate": 0.03780271707028943,
+      "tp": 1629,
+      "fp": 29,
+      "fn": 64,
+      "tn": 67029
+    },
+    "xgboost_alone": {
+      "threshold": 0.5,
+      "n": 68751,
+      "positives": 1693,
+      "accuracy": 0.9986618376459979,
+      "precision": 0.9825195901145268,
+      "recall": 0.9627879503839338,
+      "f1": 0.9725536992840096,
+      "roc_auc": 0.9973227370926284,
+      "pr_auc": 0.9865094272274415,
+      "brier": 0.0010626520478213344,
+      "false_positive_rate": 0.00043246145128098066,
+      "false_negative_rate": 0.03721204961606615,
+      "tp": 1630,
+      "fp": 29,
+      "fn": 63,
+      "tn": 67029
+    },
+    "tabnet_alone": {
+      "threshold": 0.5,
+      "n": 68751,
+      "positives": 1693,
+      "accuracy": 0.9960436939099068,
+      "precision": 0.9539936102236422,
+      "recall": 0.8818665091553456,
+      "f1": 0.9165131982811541,
+      "roc_auc": 0.9961130130105565,
+      "pr_auc": 0.9563388481693285,
+      "brier": 0.003145242333962085,
+      "false_positive_rate": 0.0010736973962838141,
+      "false_negative_rate": 0.11813349084465447,
+      "tp": 1493,
+      "fp": 72,
+      "fn": 200,
+      "tn": 66986
+    }
+  },
+  "caveat": "stage D measured no statistically defensible F1 gain for any ensemble over XGBoost alone at the deployed threshold, and a significant loss on the temporal split; recall on families absent from training was 0.42",
+  "manifest": {
+    "bundle_version": "bundle_v3",
+    "feature_spec_version": "1.0.0",
+    "training_data_tag": "ember-avclass-ransomware-random-60-20-20-seed0-rows343755-pos8462",
+    "artifacts": {
+      "preprocessor": "preprocessor_inference_v3.joblib",
+      "xgboost": "xgboost_v3.json",
+      "tabnet": "tabnet_v3.zip",
+      "ensemble": "ensemble_v3.json",
+      "calibrators": "calibrators_v3.joblib",
+      "shap_global": "shap_global_v3.joblib"
+    },
+    "preprocessor_fit_samples": 206253,
+    "created_at": "2026-12-10T06:33:24.241644+00:00",
+    "label_definition": "EMBER 2018 avclass family name matched against RANSOMWARE_FAMILIES; see docs/ransomware_dataset.md",
+    "supersedes": "bundle_v2.json",
+    "evaluation": {
+      "threshold": 0.5,
+      "n": 68751,
+      "positives": 1693,
+      "accuracy": 0.9986472924030196,
+      "precision": 0.982509047044632,
+      "recall": 0.9621972829297105,
+      "f1": 0.97224709042077,
+      "roc_auc": 0.998573820580458,
+      "pr_auc": 0.988801594740887,
+      "brier": 0.0010601278946544656,
+      "false_positive_rate": 0.00043246145128098066,
+      "false_negative_rate": 0.03780271707028943,
+      "tp": 1629,
+      "fp": 29,
+      "fn": 64,
+      "tn": 67029
+    },
+    "caveat": "stage D measured no statistically defensible F1 gain for any ensemble over XGBoost alone at the deployed threshold, and a significant loss on the temporal split; recall on families absent from training was 0.42"
+  },
+  "golden": {
+    "bundle_version": "bundle_v3",
+    "feature_spec_version": "1.0.0",
+    "source_fixture": "tests/fixtures/pe/minimal_exe.exe",
+    "sha256": "c909948252d8d5c9ea5f68969d4f032c5acc2114507d689eb1d95027f7c64f5a",
+    "expected": {
+      "xgboost_raw": 1.1332733720337274e-06,
+      "tabnet_raw": 0.00043756733066402376,
+      "xgboost_calibrated": 0.0,
+      "tabnet_calibrated": 0.000470189956742524,
+      "ensemble_probability": 2.350949783712622e-05,
+      "verdict": "benign"
+    }
+  },
+  "preprocessor_fit_samples": 206253
+}

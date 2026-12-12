@@ -1,0 +1,618 @@
+{
+  "scenario": "random",
+  "seed": 0,
+  "generated_at": "2026-12-09T19:39:12+00:00",
+  "partition": {
+    "scenario": "random",
+    "seed": 0,
+    "notes": {},
+    "train": {
+      "rows": 206253,
+      "ransomware": 5077,
+      "benign": 201176,
+      "positive_rate": 0.024615399533582542,
+      "families": [
+        "cerber",
+        "crysis",
+        "gandcrab",
+        "gandcrypt",
+        "jigsaw",
+        "locky",
+        "petya",
+        "reveton",
+        "ryuk",
+        "stop",
+        "tescrypt",
+        "virlock",
+        "wannacry",
+        "xorist"
+      ]
+    },
+    "val_a": {
+      "rows": 34375,
+      "ransomware": 839,
+      "benign": 33536,
+      "positive_rate": 0.02440727272727273,
+      "families": [
+        "cerber",
+        "crysis",
+        "gandcrab",
+        "gandcrypt",
+        "locky",
+        "petya",
+        "reveton",
+        "ryuk",
+        "virlock",
+        "wannacry",
+        "xorist"
+      ]
+    },
+    "val_b": {
+      "rows": 34376,
+      "ransomware": 853,
+      "benign": 33523,
+      "positive_rate": 0.024813823597858973,
+      "families": [
+        "cerber",
+        "crysis",
+        "gandcrab",
+        "gandcrypt",
+        "locky",
+        "petya",
+        "ryuk",
+        "virlock",
+        "wannacry"
+      ]
+    },
+    "test": {
+      "rows": 68751,
+      "ransomware": 1693,
+      "benign": 67058,
+      "positive_rate": 0.02462509636223473,
+      "families": [
+        "cerber",
+        "crysis",
+        "gandcrab",
+        "gandcrypt",
+        "jigsaw",
+        "locky",
+        "petya",
+        "reveton",
+        "virlock",
+        "wannacry",
+        "xorist"
+      ]
+    }
+  },
+  "degenerate_features": [
+    "size_of_initialized_data",
+    "size_of_uninitialized_data",
+    "address_of_entry_point",
+    "image_base"
+  ],
+  "single_models": {
+    "xgboost": {
+      "fit_seconds": 4.86,
+      "fit_rows": 185627,
+      "early_stopping_rows": 20626,
+      "scale_pos_weight": 39.62748960385205,
+      "best_iteration": 585,
+      "n_estimators_cap": 600,
+      "eval_metric": "aucpr",
+      "class_handling": "scale_pos_weight (loss reweighting)",
+      "params": {
+        "max_depth": 6,
+        "learning_rate": 0.1,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_weight": 1,
+        "tree_method": "hist",
+        "n_jobs": 0
+      },
+      "calibration": {
+        "method": "isotonic",
+        "selection": "lowest 5-fold out-of-fold Brier inside the calibration half",
+        "cv_brier": {
+          "isotonic": 0.0007964766844311391,
+          "sigmoid": 0.0008211284210482877
+        },
+        "reason": null
+      },
+      "operating_points": {
+        "default": {
+          "source": "fixed at 0.5, not tuned",
+          "test": {
+            "threshold": 0.5,
+            "n": 68751,
+            "positives": 1693,
+            "accuracy": 0.9986618376459979,
+            "precision": 0.9825195901145268,
+            "recall": 0.9627879503839338,
+            "f1": 0.9725536992840096,
+            "roc_auc": 0.9973227370926284,
+            "pr_auc": 0.9865094272274415,
+            "brier": 0.0010626520478213344,
+            "false_positive_rate": 0.00043246145128098066,
+            "false_negative_rate": 0.03721204961606615,
+            "tp": 1630,
+            "fp": 29,
+            "fn": 63,
+            "tn": 67029
+          }
+        },
+        "fpr_0.001": {
+          "source": "tuned on the validation tuning half for FPR <= 0.001",
+          "tuning": {
+            "threshold": 0.21428571428571427,
+            "target_fpr": 0.001,
+            "target_met": true,
+            "val_fpr": 0.0005667750499656951,
+            "val_tpr": 0.9660023446658851
+          },
+          "test": {
+            "threshold": 0.21428571428571427,
+            "n": 68751,
+            "positives": 1693,
+            "accuracy": 0.998516385216215,
+            "precision": 0.9704316972205795,
+            "recall": 0.9692852923803899,
+            "f1": 0.9698581560283688,
+            "roc_auc": 0.9973227370926284,
+            "pr_auc": 0.9865094272274415,
+            "brier": 0.0010626520478213344,
+            "false_positive_rate": 0.0007456231918637597,
+            "false_negative_rate": 0.03071470761961016,
+            "tp": 1641,
+            "fp": 50,
+            "fn": 52,
+            "tn": 67008
+          }
+        },
+        "fpr_0.01": {
+          "source": "tuned on the validation tuning half for FPR <= 0.01",
+          "tuning": {
+            "threshold": 0.023391812865497075,
+            "target_fpr": 0.01,
+            "target_met": true,
+            "val_fpr": 0.007726038839006056,
+            "val_tpr": 0.984759671746776
+          },
+          "test": {
+            "threshold": 0.023391812865497075,
+            "n": 68751,
+            "positives": 1693,
+            "accuracy": 0.9915346685866387,
+            "precision": 0.7492148945715568,
+            "recall": 0.9864146485528648,
+            "f1": 0.8516063233044365,
+            "roc_auc": 0.9973227370926284,
+            "pr_auc": 0.9865094272274415,
+            "brier": 0.0010626520478213344,
+            "false_positive_rate": 0.008336067285036834,
+            "false_negative_rate": 0.013585351447135264,
+            "tp": 1670,
+            "fp": 559,
+            "fn": 23,
+            "tn": 66499
+          }
+        }
+      }
+    },
+    "tabnet": {
+      "fit_seconds": 244.13,
+      "fit_rows": 185627,
+      "early_stopping_rows": 20626,
+      "batch_size": 1856,
+      "virtual_batch_size": 232,
+      "best_epoch": 12,
+      "max_epochs": 60,
+      "class_handling": "weights=1 (balanced sampling, NOT loss reweighting)",
+      "params": {
+        "n_d": 16,
+        "n_a": 16,
+        "n_steps": 4,
+        "gamma": 1.3,
+        "lambda_sparse": 0.0001
+      },
+      "learning_rate": 0.02,
+      "calibration": {
+        "method": "isotonic",
+        "selection": "lowest 5-fold out-of-fold Brier inside the calibration half",
+        "cv_brier": {
+          "isotonic": 0.0027780676856222217,
+          "sigmoid": 0.005770282897238748
+        },
+        "reason": null
+      },
+      "operating_points": {
+        "default": {
+          "source": "fixed at 0.5, not tuned",
+          "test": {
+            "threshold": 0.5,
+            "n": 68751,
+            "positives": 1693,
+            "accuracy": 0.9960436939099068,
+            "precision": 0.9539936102236422,
+            "recall": 0.8818665091553456,
+            "f1": 0.9165131982811541,
+            "roc_auc": 0.9961130130105565,
+            "pr_auc": 0.9563388481693285,
+            "brier": 0.003145242333962085,
+            "false_positive_rate": 0.0010736973962838141,
+            "false_negative_rate": 0.11813349084465447,
+            "tp": 1493,
+            "fp": 72,
+            "fn": 200,
+            "tn": 66986
+          }
+        },
+        "fpr_0.001": {
+          "source": "tuned on the validation tuning half for FPR <= 0.001",
+          "tuning": {
+            "threshold": 0.5345962035817109,
+            "target_fpr": 0.001,
+            "target_met": true,
+            "val_fpr": 0.0005071145183903589,
+            "val_tpr": 0.8909730363423212
+          },
+          "test": {
+            "threshold": 0.5345962035817109,
+            "n": 68751,
+            "positives": 1693,
+            "accuracy": 0.9960436939099068,
+            "precision": 0.9539936102236422,
+            "recall": 0.8818665091553456,
+            "f1": 0.9165131982811541,
+            "roc_auc": 0.9961130130105565,
+            "pr_auc": 0.9563388481693285,
+            "brier": 0.003145242333962085,
+            "false_positive_rate": 0.0010736973962838141,
+            "false_negative_rate": 0.11813349084465447,
+            "tp": 1493,
+            "fp": 72,
+            "fn": 200,
+            "tn": 66986
+          }
+        },
+        "fpr_0.01": {
+          "source": "tuned on the validation tuning half for FPR <= 0.01",
+          "tuning": {
+            "threshold": 0.09174311926605505,
+            "target_fpr": 0.01,
+            "target_met": true,
+            "val_fpr": 0.006115204486471975,
+            "val_tpr": 0.9577960140679953
+          },
+          "test": {
+            "threshold": 0.09174311926605505,
+            "n": 68751,
+            "positives": 1693,
+            "accuracy": 0.9930619190993586,
+            "precision": 0.8006923837784372,
+            "recall": 0.9562906083874778,
+            "f1": 0.8716016150740242,
+            "roc_auc": 0.9961130130105565,
+            "pr_auc": 0.9563388481693285,
+            "brier": 0.003145242333962085,
+            "false_positive_rate": 0.006009722926421903,
+            "false_negative_rate": 0.04370939161252215,
+            "tp": 1619,
+            "fp": 403,
+            "fn": 74,
+            "tn": 66655
+          }
+        }
+      }
+    }
+  },
+  "validation_use": {
+    "ensemble_fitting_rows": 17188,
+    "ensemble_fitting_positives": 423,
+    "threshold_tuning_rows": 17188,
+    "threshold_tuning_positives": 430,
+    "note": "val_b is halved because three sequential steps (calibrate, combine, threshold) each consume the previous step's output. val_a fitted the calibrators."
+  },
+  "ensembles": {
+    "average": {
+      "strategy": "average",
+      "weight": null,
+      "info": {
+        "rule": "unweighted mean of the two calibrated probabilities",
+        "chosen": "nothing is fitted; this is the baseline the others must beat"
+      },
+      "operating_points": {
+        "default": {
+          "tuning": {
+            "threshold": 0.5,
+            "source": "fixed at 0.5, not tuned"
+          },
+          "test": {
+            "threshold": 0.5,
+            "n": 68751,
+            "positives": 1693,
+            "accuracy": 0.9982982065715408,
+            "precision": 0.9900497512437811,
+            "recall": 0.9403425871234495,
+            "f1": 0.9645561950923962,
+            "roc_auc": 0.9984994432357195,
+            "pr_auc": 0.9863931595717359,
+            "brier": 0.0015426120989237822,
+            "false_positive_rate": 0.0002385994213964031,
+            "false_negative_rate": 0.0596574128765505,
+            "tp": 1592,
+            "fp": 16,
+            "fn": 101,
+            "tn": 67042
+          }
+        },
+        "fpr_0.001": {
+          "tuning": {
+            "threshold": 0.35020099091606605,
+            "target_fpr": 0.001,
+            "target_met": true,
+            "val_fpr": 0.0005370569280343716,
+            "val_tpr": 0.9627906976744186
+          },
+          "test": {
+            "threshold": 0.35020099091606605,
+            "n": 68751,
+            "positives": 1693,
+            "accuracy": 0.9980800279268666,
+            "precision": 0.9632047477744807,
+            "recall": 0.958653278204371,
+            "f1": 0.9609236234458259,
+            "roc_auc": 0.9984994432357195,
+            "pr_auc": 0.9863931595717359,
+            "brier": 0.0015426120989237822,
+            "false_positive_rate": 0.0009245727579110621,
+            "false_negative_rate": 0.04134672179562906,
+            "tp": 1623,
+            "fp": 62,
+            "fn": 70,
+            "tn": 66996
+          }
+        },
+        "fpr_0.01": {
+          "tuning": {
+            "threshold": 0.03185719675532918,
+            "target_fpr": 0.01,
+            "target_met": true,
+            "val_fpr": 0.007339778016469746,
+            "val_tpr": 0.9720930232558139
+          },
+          "test": {
+            "threshold": 0.03185719675532918,
+            "n": 68751,
+            "positives": 1693,
+            "accuracy": 0.9921455687917267,
+            "precision": 0.7650574712643678,
+            "recall": 0.9828706438275251,
+            "f1": 0.860392967942089,
+            "roc_auc": 0.9984994432357195,
+            "pr_auc": 0.9863931595717359,
+            "brier": 0.0015426120989237822,
+            "false_positive_rate": 0.007620269020847625,
+            "false_negative_rate": 0.017129356172474897,
+            "tp": 1664,
+            "fp": 511,
+            "fn": 29,
+            "tn": 66547
+          }
+        }
+      }
+    },
+    "weighted": {
+      "strategy": "weighted",
+      "weight": 0.95,
+      "info": {
+        "weight_selection": {
+          "weight": 0.95,
+          "criterion": "average precision on the ensemble-fitting half",
+          "tie_break": "closest to 0.5 among equally-scoring weights",
+          "tied_weights": 1,
+          "grid_scores": {
+            "0.0": 0.962028,
+            "0.05": 0.974117,
+            "0.1": 0.976083,
+            "0.15": 0.977044,
+            "0.2": 0.978527,
+            "0.25": 0.978956,
+            "0.3": 0.980718,
+            "0.35": 0.981349,
+            "0.4": 0.981642,
+            "0.45": 0.98256,
+            "0.5": 0.983071,
+            "0.55": 0.98322,
+            "0.6": 0.983262,
+            "0.65": 0.983758,
+            "0.7": 0.984291,
+            "0.75": 0.984333,
+            "0.8": 0.984635,
+            "0.85": 0.984995,
+            "0.9": 0.985247,
+            "0.95": 0.985605,
+            "1.0": 0.984283
+          },
+          "best_score": 0.9856049736479947
+        }
+      },
+      "operating_points": {
+        "default": {
+          "tuning": {
+            "threshold": 0.5,
+            "source": "fixed at 0.5, not tuned"
+          },
+          "test": {
+            "threshold": 0.5,
+            "n": 68751,
+            "positives": 1693,
+            "accuracy": 0.9986472924030196,
+            "precision": 0.982509047044632,
+            "recall": 0.9621972829297105,
+            "f1": 0.97224709042077,
+            "roc_auc": 0.998573820580458,
+            "pr_auc": 0.988801594740887,
+            "brier": 0.0010601278946544656,
+            "false_positive_rate": 0.00043246145128098066,
+            "false_negative_rate": 0.03780271707028943,
+            "tp": 1629,
+            "fp": 29,
+            "fn": 64,
+            "tn": 67029
+          }
+        },
+        "fpr_0.001": {
+          "tuning": {
+            "threshold": 0.20574534161490682,
+            "target_fpr": 0.001,
+            "target_met": true,
+            "val_fpr": 0.0004177109440267335,
+            "val_tpr": 0.9651162790697675
+          },
+          "test": {
+            "threshold": 0.20574534161490682,
+            "n": 68751,
+            "positives": 1693,
+            "accuracy": 0.9985600209451498,
+            "precision": 0.9755369928400954,
+            "recall": 0.9657412876550502,
+            "f1": 0.9706144256455922,
+            "roc_auc": 0.998573820580458,
+            "pr_auc": 0.988801594740887,
+            "brier": 0.0010601278946544656,
+            "false_positive_rate": 0.000611411017328283,
+            "false_negative_rate": 0.034258712344949795,
+            "tp": 1635,
+            "fp": 41,
+            "fn": 58,
+            "tn": 67017
+          }
+        },
+        "fpr_0.01": {
+          "tuning": {
+            "threshold": 0.022227780248011458,
+            "target_fpr": 0.01,
+            "target_met": true,
+            "val_fpr": 0.007876834944504118,
+            "val_tpr": 0.9813953488372092
+          },
+          "test": {
+            "threshold": 0.022227780248011458,
+            "n": 68751,
+            "positives": 1693,
+            "accuracy": 0.9906764992509199,
+            "precision": 0.7296943231441048,
+            "recall": 0.987005316007088,
+            "f1": 0.8390660306301783,
+            "roc_auc": 0.998573820580458,
+            "pr_auc": 0.988801594740887,
+            "brier": 0.0010601278946544656,
+            "false_positive_rate": 0.009230815115273346,
+            "false_negative_rate": 0.01299468399291199,
+            "tp": 1671,
+            "fp": 619,
+            "fn": 22,
+            "tn": 66439
+          }
+        }
+      }
+    },
+    "stacking": {
+      "strategy": "stacking",
+      "weight": null,
+      "info": {
+        "meta_model": {
+          "coefficients": {
+            "xgboost": 10.008405947904643,
+            "tabnet": 8.572242141819272,
+            "intercept": -3.508340422020479
+          },
+          "fitted_on": "the ensemble-fitting half of val_b (out-of-sample for both base models and both calibrators)",
+          "class_weight": "balanced",
+          "rows": 17188,
+          "positives": 423
+        }
+      },
+      "operating_points": {
+        "default": {
+          "tuning": {
+            "threshold": 0.5,
+            "source": "fixed at 0.5, not tuned"
+          },
+          "test": {
+            "threshold": 0.5,
+            "n": 68751,
+            "positives": 1693,
+            "accuracy": 0.9961018748818199,
+            "precision": 0.8845116028062601,
+            "recall": 0.9681039574719433,
+            "f1": 0.9244218838127467,
+            "roc_auc": 0.9985095375556,
+            "pr_auc": 0.9867565043059184,
+            "brier": 0.003418399966897789,
+            "false_positive_rate": 0.0031912672611768915,
+            "false_negative_rate": 0.0318960425280567,
+            "tp": 1639,
+            "fp": 214,
+            "fn": 54,
+            "tn": 66844
+          }
+        },
+        "fpr_0.001": {
+          "tuning": {
+            "threshold": 0.9689051657326577,
+            "target_fpr": 0.001,
+            "target_met": true,
+            "val_fpr": 0.0004177109440267335,
+            "val_tpr": 0.9627906976744186
+          },
+          "test": {
+            "threshold": 0.9689051657326577,
+            "n": 68751,
+            "positives": 1693,
+            "accuracy": 0.9981963898706928,
+            "precision": 0.9683582089552238,
+            "recall": 0.9580626107501476,
+            "f1": 0.9631828978622328,
+            "roc_auc": 0.9985095375556,
+            "pr_auc": 0.9867565043059184,
+            "brier": 0.003418399966897789,
+            "false_positive_rate": 0.0007903605833755853,
+            "false_negative_rate": 0.04193738924985233,
+            "tp": 1622,
+            "fp": 53,
+            "fn": 71,
+            "tn": 67005
+          }
+        },
+        "fpr_0.01": {
+          "tuning": {
+            "threshold": 0.05075914637221724,
+            "target_fpr": 0.01,
+            "target_met": true,
+            "val_fpr": 0.007339778016469746,
+            "val_tpr": 0.9720930232558139
+          },
+          "test": {
+            "threshold": 0.05075914637221724,
+            "n": 68751,
+            "positives": 1693,
+            "accuracy": 0.9921455687917267,
+            "precision": 0.7650574712643678,
+            "recall": 0.9828706438275251,
+            "f1": 0.860392967942089,
+            "roc_auc": 0.9985095375556,
+            "pr_auc": 0.9867565043059184,
+            "brier": 0.003418399966897789,
+            "false_positive_rate": 0.007620269020847625,
+            "false_negative_rate": 0.017129356172474897,
+            "tp": 1664,
+            "fp": 511,
+            "fn": 29,
+            "tn": 66547
+          }
+        }
+      }
+    }
+  }
+}

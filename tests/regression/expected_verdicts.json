@@ -1,0 +1,295 @@
+{
+  "recorded_at": "2026-12-10T08:35:43+00:00",
+  "feature_spec_version": "1.0.0",
+  "model_version": "bundle_v3",
+  "threshold": 0.5,
+  "python": "3.11.0",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "note": "Recorded by scripts/record_regression_baseline.py against the real model bundle. Re-record only alongside a deliberate model or feature change, and review the diff: a changed verdict here means the tool's behaviour changed.",
+  "fixtures": [
+    {
+      "fixture": "tests/fixtures/pe/minimal_dll.dll",
+      "sha256": "3fa5971f8bdc7e180f1b8889f8321939f0f89ed38c42d4a93e1d0431162d7fd2",
+      "verdict": "benign",
+      "ensemble_confidence": 5.5580257892396665e-06,
+      "xgb_probability": 0.0,
+      "tabnet_probability": 0.00011116051578479324,
+      "models_agreed": true,
+      "error_message": null,
+      "top_feature": "size_of_code",
+      "suspicious_characteristic_count": 3
+    },
+    {
+      "fixture": "tests/fixtures/pe/minimal_exe.exe",
+      "sha256": "c909948252d8d5c9ea5f68969d4f032c5acc2114507d689eb1d95027f7c64f5a",
+      "verdict": "benign",
+      "ensemble_confidence": 2.350949783712622e-05,
+      "xgb_probability": 0.0,
+      "tabnet_probability": 0.000470189956742524,
+      "models_agreed": true,
+      "error_message": null,
+      "top_feature": "max_section_entropy",
+      "suspicious_characteristic_count": 2
+    },
+    {
+      "fixture": "tests/fixtures/pe/minimal_pe32plus.exe",
+      "sha256": "40b31ea077871b9c1ed4e632ced7770f292ee17d997381663d1098317037c3e0",
+      "verdict": "benign",
+      "ensemble_confidence": 0.0,
+      "xgb_probability": 0.0,
+      "tabnet_probability": 0.0,
+      "models_agreed": true,
+      "error_message": null,
+      "top_feature": "size_of_code",
+      "suspicious_characteristic_count": 2
+    },
+    {
+      "fixture": "tests/fixtures/pe/positive_control.exe",
+      "sha256": "01173f13d6f6d329fa396c81a10c1fa048f969838331afbe607c09636abf06a6",
+      "verdict": "benign",
+      "ensemble_confidence": 0.0,
+      "xgb_probability": 0.0,
+      "tabnet_probability": 0.0,
+      "models_agreed": true,
+      "error_message": null,
+      "top_feature": "timedatestamp",
+      "suspicious_characteristic_count": 3
+    },
+    {
+      "fixture": "tests/fixtures/malformed/dotnet_like_stub.exe",
+      "sha256": "62ce625a6f4211e42cebbcf7c70b87bf2497ca6ce7eb494a15a2d63f8e0af50c",
+      "verdict": "benign",
+      "ensemble_confidence": 2.350949783712622e-05,
+      "xgb_probability": 0.0,
+      "tabnet_probability": 0.000470189956742524,
+      "models_agreed": true,
+      "error_message": null,
+      "top_feature": "max_section_entropy",
+      "suspicious_characteristic_count": 2
+    },
+    {
+      "fixture": "tests/fixtures/malformed/huge_declared_section_count.exe",
+      "sha256": "eafcd810af20b87efa7c4bab416c92fb4284ec9ce7e9f33029c0d41ba033f150",
+      "verdict": "benign",
+      "ensemble_confidence": 0.0,
+      "xgb_probability": 0.0,
+      "tabnet_probability": 0.0,
+      "models_agreed": true,
+      "error_message": null,
+      "top_feature": "max_section_entropy",
+      "suspicious_characteristic_count": 3
+    },
+    {
+      "fixture": "tests/fixtures/malformed/text_renamed.exe",
+      "sha256": "0412323b529c0a4e662c5e85eac834f870796053d6114eb786170959fd3c7ab4",
+      "verdict": "error",
+      "ensemble_confidence": 0.0,
+      "xgb_probability": 0.0,
+      "tabnet_probability": 0.0,
+      "models_agreed": false,
+      "error_message": "This file is not a Windows executable (.exe/.dll).",
+      "top_feature": null,
+      "suspicious_characteristic_count": 0
+    },
+    {
+      "fixture": "tests/fixtures/malformed/truncated_dos_header_only.exe",
+      "sha256": "6f5712676c43cd97596f49d45a1f75afa7e6870395df63a79f3cae8af47bbb45",
+      "verdict": "error",
+      "ensemble_confidence": 0.0,
+      "xgb_probability": 0.0,
+      "tabnet_probability": 0.0,
+      "models_agreed": false,
+      "error_message": "This file is not a Windows executable (.exe/.dll).",
+      "top_feature": null,
+      "suspicious_characteristic_count": 0
+    },
+    {
+      "fixture": "tests/fixtures/malformed/truncated_mid_header.exe",
+      "sha256": "6f86d8c4a72a73c94e9684f93398b71bd240674b64d44489ca34439ca983e59e",
+      "verdict": "error",
+      "ensemble_confidence": 0.0,
+      "xgb_probability": 0.0,
+      "tabnet_probability": 0.0,
+      "models_agreed": false,
+      "error_message": "This file's structure is corrupt or truncated and cannot be read.",
+      "top_feature": null,
+      "suspicious_characteristic_count": 0
+    },
+    {
+      "fixture": "tests/fixtures/malformed/zero_byte.exe",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "verdict": "error",
+      "ensemble_confidence": 0.0,
+      "xgb_probability": 0.0,
+      "tabnet_probability": 0.0,
+      "models_agreed": false,
+      "error_message": "This file is not a Windows executable (.exe/.dll).",
+      "top_feature": null,
+      "suspicious_characteristic_count": 0
+    },
+    {
+      "fixture": "tests/fixtures/malformed/zero_sections.exe",
+      "sha256": "7fa5fa60f0438ad6b7466bcf15e95c1a2c1b6f9ea981f8a9615ab5359bb034a1",
+      "verdict": "benign",
+      "ensemble_confidence": 0.0004065040650406508,
+      "xgb_probability": 0.0,
+      "tabnet_probability": 0.008130081300813009,
+      "models_agreed": true,
+      "error_message": null,
+      "top_feature": "size_of_code",
+      "suspicious_characteristic_count": 3
+    }
+  ],
+  "probes": [
+    {
+      "probe": "baseline_console_exe",
+      "verdict": "benign",
+      "ensemble_probability": 0.0,
+      "xgboost_raw": 3.1551206802760134e-07,
+      "tabnet_raw": 5.778288958424582e-09,
+      "xgboost_calibrated": 0.0,
+      "tabnet_calibrated": 0.0,
+      "models_agreed": true
+    },
+    {
+      "probe": "gui_subsystem",
+      "verdict": "benign",
+      "ensemble_probability": 0.0,
+      "xgboost_raw": 8.625891041447176e-07,
+      "tabnet_raw": 3.683117256514379e-06,
+      "xgboost_calibrated": 0.0,
+      "tabnet_calibrated": 0.0,
+      "models_agreed": true
+    },
+    {
+      "probe": "packed_stub_high_entropy",
+      "verdict": "benign",
+      "ensemble_probability": 0.024396135265700482,
+      "xgboost_raw": 0.02498723194003105,
+      "tabnet_raw": 0.8727712035179138,
+      "xgboost_calibrated": 0.023391812865497075,
+      "tabnet_calibrated": 0.043478260869565216,
+      "models_agreed": true
+    },
+    {
+      "probe": "no_imports_at_all",
+      "verdict": "benign",
+      "ensemble_probability": 0.0,
+      "xgboost_raw": 3.508434076593403e-07,
+      "tabnet_raw": 9.594423033831845e-09,
+      "xgboost_calibrated": 0.0,
+      "tabnet_calibrated": 0.0,
+      "models_agreed": true
+    },
+    {
+      "probe": "large_signed_application",
+      "verdict": "benign",
+      "ensemble_probability": 0.0,
+      "xgboost_raw": 6.6648304652972e-08,
+      "tabnet_raw": 3.30759007304075e-16,
+      "xgboost_calibrated": 0.0,
+      "tabnet_calibrated": 0.0,
+      "models_agreed": true
+    },
+    {
+      "probe": "resource_heavy_installer",
+      "verdict": "benign",
+      "ensemble_probability": 0.0,
+      "xgboost_raw": 3.3957462619582657e-07,
+      "tabnet_raw": 8.573101126785332e-07,
+      "xgboost_calibrated": 0.0,
+      "tabnet_calibrated": 0.0,
+      "models_agreed": true
+    },
+    {
+      "probe": "dll_with_exports",
+      "verdict": "benign",
+      "ensemble_probability": 0.0,
+      "xgboost_raw": 6.5605729737683305e-09,
+      "tabnet_raw": 1.2488951206535148e-08,
+      "xgboost_calibrated": 0.0,
+      "tabnet_calibrated": 0.0,
+      "models_agreed": true
+    },
+    {
+      "probe": "pe32plus_64bit",
+      "verdict": "benign",
+      "ensemble_probability": 5.5580257892396665e-06,
+      "xgboost_raw": 5.258846869082845e-08,
+      "tabnet_raw": 4.644076761906035e-05,
+      "xgboost_calibrated": 0.0,
+      "tabnet_calibrated": 0.00011116051578479324,
+      "models_agreed": true
+    },
+    {
+      "probe": "many_sections",
+      "verdict": "benign",
+      "ensemble_probability": 5.5580257892396665e-06,
+      "xgboost_raw": 9.656099564381293e-07,
+      "tabnet_raw": 6.418340035452275e-06,
+      "xgboost_calibrated": 0.0,
+      "tabnet_calibrated": 0.00011116051578479324,
+      "models_agreed": true
+    },
+    {
+      "probe": "zero_sections_sentinel",
+      "verdict": "benign",
+      "ensemble_probability": 0.0,
+      "xgboost_raw": 2.7608777486420877e-07,
+      "tabnet_raw": 3.936208514687678e-08,
+      "xgboost_calibrated": 0.0,
+      "tabnet_calibrated": 0.0,
+      "models_agreed": true
+    },
+    {
+      "probe": "crypto_api_heavy",
+      "verdict": "benign",
+      "ensemble_probability": 0.010684421534936999,
+      "xgboost_raw": 0.0039701140485703945,
+      "tabnet_raw": 0.11736571788787842,
+      "xgboost_calibrated": 0.011111111111111112,
+      "tabnet_calibrated": 0.002577319587628866,
+      "models_agreed": true
+    },
+    {
+      "probe": "zeroed_timestamp",
+      "verdict": "benign",
+      "ensemble_probability": 5.5580257892396665e-06,
+      "xgboost_raw": 1.6685856962794787e-07,
+      "tabnet_raw": 0.0001330990344285965,
+      "xgboost_calibrated": 0.0,
+      "tabnet_calibrated": 0.00011116051578479324,
+      "models_agreed": true
+    },
+    {
+      "probe": "mitigations_disabled",
+      "verdict": "benign",
+      "ensemble_probability": 0.0009120465754075603,
+      "xgboost_raw": 0.0015177932800725102,
+      "tabnet_raw": 4.774270564666949e-05,
+      "xgboost_calibrated": 0.0009541984732824427,
+      "tabnet_calibrated": 0.00011116051578479324,
+      "models_agreed": true
+    },
+    {
+      "probe": "tiny_file",
+      "verdict": "benign",
+      "ensemble_probability": 5.5580257892396665e-06,
+      "xgboost_raw": 2.688409949769266e-05,
+      "tabnet_raw": 0.00013277350808493793,
+      "xgboost_calibrated": 0.0,
+      "tabnet_calibrated": 0.00011116051578479324,
+      "models_agreed": true
+    },
+    {
+      "probe": "ransomware_median_profile",
+      "verdict": "ransomware",
+      "ensemble_probability": 0.9059375,
+      "xgboost_raw": 0.9817476868629456,
+      "tabnet_raw": 0.9971601963043213,
+      "xgboost_calibrated": 0.90625,
+      "tabnet_calibrated": 0.9,
+      "models_agreed": true
+    }
+  ]
+}
