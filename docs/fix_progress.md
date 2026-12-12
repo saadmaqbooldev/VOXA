@@ -2628,3 +2628,260 @@ dependency to test an interface is a decision for the operator, not a cleanup co
 `/api/version` change was therefore verified by calling the route's endpoint function
 directly, which confirmed `bundle_v3`, threshold `0.5` and `pr_auc 0.988801594740887`
 reaching the payload.
+
+### Correction — the launch command given after the Phase 6 commit was wrong
+
+`python -m voxa.ui.web.server` was handed over as the way to run the interface. It is
+not: the module had **no `__main__` block**, so it imported, defined `run`, never called
+it, and exited with status 0. That reads exactly like a server that started and detached,
+which is why the operator's terminal returned to a prompt with no output and no error.
+
+The supported entry point is **`voxa serve`** (`voxa/ui/cli.py`, which binds loopback-only
+and refuses any other address).
+
+The module path is now closed as a trap rather than left to catch someone again:
+`voxa/ui/web/server.py` gained a `__main__` block with `--port` and `--db`, printing the
+same banner as `voxa serve`. It is worth having because the console script is the thing
+that goes missing first — this file already records `voxa.exe` being blocked by Windows
+Application Control on this host.
+
+**Verified live, not assumed.** The app was started on a throwaway port against a
+temporary database and queried over real HTTP:
+
+| check | result |
+| --- | --- |
+| `GET /` | 31,327 bytes, contains the evasion panel |
+| `GET /api/version` | `bundle_v3`, threshold `0.5`, `pr_auc 0.988801594740887`, 23 feature names |
+| `GET /api/history` | 0 rows (empty database), no error |
+
+---
+
+## A demo sample that actually trips the detector (2026-12-10)
+
+`scripts/build_demo_sample.py`. The project had **no file that produces a positive
+verdict**: `positive_control.exe` scores benign under every bundle including v3
+(Finding 9), so the tool could be demonstrated only ever saying "benign", which
+demonstrates nothing.
+
+**Measured result, not a target:**
+
+| | |
+| --- | --- |
+| size | 1,826,304 bytes |
+| sha256 | `df5ba15862eb107c0185b5372078177e223bbce8777695afea24d07c65615640` |
+| xgboost | 0.906250 |
+| tabnet | 0.040323 |
+| **ensemble** | **0.862954** (threshold 0.5) |
+| **verdict** | **RANSOMWARE** |
+
+Extracted features against their targets: `size_of_image` 1,835,008 (target 1,855,488),
+`max_section_entropy` 7.16 (7.21), `mean_section_entropy` 5.36 (5.43), `characteristics`
+271 (exact), `dll_characteristics` 0 (exact), `major_linker_version` 6 (exact),
+`suspicious_api_import_count` 2 (exact).
+
+**The shape was derived, not guessed.** Every target is the median of that feature over
+the 8,462 ransomware rows of the training table, which is the same derivation as the
+`ransomware_median_profile` probe. Notably `suspicious_api_import_count` is set to **2**,
+the ransomware median -- *not* a long list of crypto APIs. Overshooting it is what made
+the old positive control unrepresentative: it placed the file where the training data
+is not.
+
+**It is inert and that is stated in the file's own docstring.** Entry point is a single
+`RET`; no code calls any import; the import table is a table of *names*; the
+high-entropy sections are seeded SHA-256 output, not a packed payload. It works because
+VOXA is a static structural classifier -- a file whose *structure* sits where ransomware
+sits is classified as ransomware regardless of what its code does, which is a real
+property of the tool worth being able to show.
+
+**An unplanned demo benefit: the two models disagree on it.** XGBoost 0.906 against
+TabNet 0.040. The ensemble's 0.95 weighting carries the verdict, and `models_agreed` is
+false -- so this one file also exercises the disagreement flag that
+`docs/ensemble_results.md` describes.
+
+### Supporting change to `scripts/build_pe_fixtures.py`
+
+`build_pe` hardcoded the timestamp, linker version, subsystem and COFF characteristics.
+It now takes them as keyword arguments **whose defaults are exactly the values it already
+emitted**, so the three committed fixtures stay byte-identical -- confirmed by
+`tests/unit/test_positive_control_fixture.py` (14 passed) and the regression layer
+(76 passed overall). `extra_characteristics` is OR-ed in rather than replacing, because
+the executable/DLL/32-bit bits are derived from the other arguments.
+
+The builder is **deterministic** -- rebuilt to a second path, identical sha256 -- so
+`samples/` is gitignored rather than committing a 1.8 MB binary that can be regenerated.
+
+---
+
+## The stale distributable — code side closed, rebuild outstanding (2026-12-10)
+
+`dist/VOXA/` and `dist/VOXA-v1.0.0-windows-x64.zip` (460 MB, **2026-10-07**) ship
+**`bundle_v1`**: confirmed by listing the bundled files — `bundle_v1.json`,
+`xgboost_v1.json`, `tabnet_v1.zip`. So the distributable still carries both defects this
+work removed (no ransomware label, saturated TabNet), and anyone running it is not
+running what the repository now contains.
+
+### Why nothing caught it, and the fix
+
+`voxa.spec` bundles the whole `models/` directory (line 28), so a rebuild picks up v3
+automatically — **no spec change is needed.** The failure was in `scripts/build.ps1`,
+which hardcoded a required-artifacts list:
+
+```
+"bundle_v1.json", "xgboost_v1.json", "tabnet_v1.zip", ...
+```
+
+**That was worse than wrong: it kept passing.** v1's files are still on disk, so after v3
+was exported the precondition happily confirmed v1's artifacts while the frozen app would
+load v3. A build with v3's artifacts missing would have succeeded and shipped an
+application that cannot start.
+
+The list is now **derived from the manifest the app will actually load** —
+`settings.bundle_manifest`, then that manifest's own `artifacts` block. Dry-run through
+PowerShell: resolves `bundle_v3.json` plus 6 artifacts, 7 required, none missing. The
+stale exporter name in the error message (`training.models.export_inference_bundle`) was
+corrected to `training.research.export_bundle`.
+
+Second fix in the same script: the cold-start measurement ran `voxa.exe` unguarded. On
+this host Application Control refuses it, which left `$coldStart` as a near-zero duration
+and would have **reported a fast cold start for an executable that never ran**. It now
+detects the failure and says the build has not been proven to start here.
+
+`scripts/build.ps1` parses clean (`Parser::ParseFile`, no errors).
+
+### `scripts/package_release.py` — new, because there was no packaging script at all
+
+The v1.0.0 archive was produced ad hoc, and doing it by hand is what produced the
+recorded defect: **the first two checksums disagreed with each other**, because both were
+taken while `shutil.make_archive` was still flushing. Publishing the first digest would
+have shipped a checksum that fails for every downloader.
+
+The script prevents that by construction: `os.fsync` before anything reads the archive
+back, `zipfile.testzip()` over every entry *before* any digest is written, and the file
+**hashed twice and compared** — if the two disagree it writes nothing and fails, because
+a single hash of a settling file looks exactly like a correct one.
+
+It also **refuses to package a stale build**, which is the specific failure that prompted
+it. Verified against the current build rather than assumed:
+
+```
+ERROR: the build does not contain bundle_v3.json. Bundles found in it:
+['bundle_v1.json']. This build is stale -- rebuild with scripts/build.ps1
+before packaging.
+```
+
+Exit code 1. `--force` exists but has to be asked for.
+
+Default version is **`v1.1.0`**, not `v1.0.0`: the shipped models changed, so it is not
+the same release. That is a default, not a decision — the operator sets `--version`.
+
+### Still outstanding (operator compute, not code)
+
+The rebuild itself. `models/` is 8.3 MB and ships v1, v2 and v3 together, so a rollback
+needs no re-download. `docs/release_notes_v1.0.0.md` still carries v1 numbers and will
+need rewriting for whatever version is cut.
+
+### Build run 1 aborted — and the message it aborted with was false
+
+```
+Regression suite failed. The model's behaviour changed; do not ship.
+```
+
+**The regression suite did not fail.** All **62 tests passed** (`[100%]`, zero failures).
+pytest then died inside `pytest_terminal_summary`:
+
+```
+_hypothesis_pytestplugin.py line 404, in pytest_terminal_summary
+  from hypothesis.internal.observability import _WROTE_TO
+ImportError: DLL load failed while importing _native:
+  An Application Control policy has blocked this file.
+```
+
+A crash in the code that prints the summary produced a non-zero exit with zero failures,
+and the gate read that as a model regression. Left alone it would have stopped every
+build on this host while accusing the models, which is the worst possible combination:
+a true-sounding alarm about the one thing that was actually fine.
+
+`scripts/build.ps1` now passes **`-p no:hypothesispytest`** on that invocation, which is
+the flag every other pytest call in this project already carries for exactly this reason.
+Verified: `62 passed`, exit code **0**. The `throw` message now also tells the reader to
+check the failure count, because "0 failures and a non-zero exit" means pytest crashed
+and the models are not implicated.
+
+**Nothing was lost.** The `-Clean` step runs *after* the checks (line 100 vs line 79), so
+the abort happened before `build/` and `dist/` were touched — the October build and its
+archive are still on disk as the rollback.
+
+### A cosmetic bug in my own change, same run
+
+```
+bundle_v3.json (bundle_v3) and its 1 1 1 1 1 1 artifacts present
+```
+
+`$Manifest.artifacts.PSObject.Properties.Count` in an interpolated string: PowerShell 5.1
+applies member enumeration to the property collection and returns **each member's** own
+`Count` (all 1) instead of the collection's. Now derived from `$Required.Count - 1`,
+which is already known to be correct because the missing-file check iterates it.
+
+The precondition itself worked: it found `bundle_v3.json` and all 6 artifacts, where the
+old hardcoded list would have checked v1's.
+
+The golden self-test also passed against v3 (`benign 0.0000`), matching the golden vector
+regenerated at export (`minimal_exe.exe`, ensemble 0.000024).
+
+### Build run 2 — the rebuild SUCCEEDED and carries bundle_v3
+
+```
+bundled_manifest        _internal\models\bundle_v3.json
+bundled_bundle_version  bundle_v3
+artifacts_verified      6/6 match models/
+file_count              15978
+size_mb                 1087.1
+```
+
+**1,087.1 MB against the October build's 1,082.1** — +5 MB, consistent with shipping
+three bundles where one was shipped before (`models/` is 8.2 MB in total) and with no
+change to the dependency set. The stale-distributable gap is closed in the build itself.
+
+### A defect in my own packaging script, caught on first real use
+
+```
+os.fsync(handle.fileno())
+OSError: [Errno 9] Bad file descriptor
+```
+
+`os.fsync` requires a descriptor opened for **writing**; the archive was opened `"rb"`.
+On Windows that is an immediate error, so the script failed *after* spending several
+minutes zipping 1 GB, twice.
+
+Fixed by opening in append mode (which cannot truncate or alter existing bytes) and, more
+importantly, by making the call **non-fatal**. The reasoning is recorded in the code: the
+fsync was never the correctness guard. `shutil.make_archive` has already closed the file
+when it returns, so any later `open()` sees the complete contents whether or not they have
+reached the platter; what actually protects against the v1.0.0 mid-write checksum defect
+is `zipfile.testzip()` over every entry plus the double hash. A durability nicety must not
+be able to fail a release.
+
+Verified end to end on a throwaway 3-entry build rather than by re-running the 1 GB zip:
+entries checked, hashed twice, digests agreed, archive written.
+
+### Finding 18 — the frozen executable cannot be run on this host at all
+
+```
+Program 'voxa.exe' failed to run: An Application Control policy has blocked this file
+```
+
+So the obvious proof that the build shipped v3 -- run it and scan the demo sample -- is
+**unavailable here**. This is the same policy that blocks `mypy` and the `hypothesis`
+native extension, and it is a host security configuration, not a defect in the build.
+
+Rather than accept "the build contains a file named `bundle_v3.json`" as the evidence --
+a name is not a model -- `package_release.py` now hashes **every bundled artifact against
+its counterpart in `models/`** and reports `6/6 match models/`. That shows the frozen
+application will load exactly the weights this tree evaluated, which is the claim that
+matters, and it holds without executing anything.
+
+**What is still not proven, and cannot be from here:** that the frozen application
+*starts and scans correctly*. The source build is verified (845 tests); the frozen build
+is verified to contain the right code and the right weights; whether it runs is untested
+because this machine refuses to run it. That is P9.2's clean-VM criterion, now blocked by
+Application Control as well as by the absent VM, and it must not be reported as done.

@@ -48,3 +48,7 @@ logs/
 
 # Academic submission, not project source -- kept out of the public repo.
 VOXA_FYP_Phase-I_Chapter1.docx
+
+# Generated demo sample. Rebuild with `python -m scripts.build_demo_sample`; the
+# builder is deterministic, so the file is reproducible rather than stored.
+samples/

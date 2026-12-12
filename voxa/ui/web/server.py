@@ -234,3 +234,24 @@ def run(host: str = "127.0.0.1", port: int = 8000, db_path: Path | None = None) 
 
 
 __all__ = ["ACCEPTED_SUFFIXES", "MAX_UPLOAD_BYTES", "create_app", "run"]
+
+
+if __name__ == "__main__":  # pragma: no cover - exercised by running the module
+    # Without this, `python -m voxa.ui.web.server` imports the module, defines `run`,
+    # never calls it, and exits silently with status 0 -- which reads exactly like a
+    # server that started and detached. It is a trap worth closing even though
+    # `voxa serve` is the supported entry point, because the module path is the one
+    # someone reaches for when the console script is unavailable (this project's own
+    # notes record `voxa.exe` being blocked by Windows Application Control).
+    import argparse
+
+    parser = argparse.ArgumentParser(
+        description="Run the VOXA web interface. Equivalent to `voxa serve`."
+    )
+    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--db", type=Path, default=None)
+    args = parser.parse_args()
+
+    print(f"VOXA web interface on http://127.0.0.1:{args.port}")
+    print("Local only - nothing is uploaded anywhere. Ctrl+C to stop.")
+    run(port=args.port, db_path=args.db)

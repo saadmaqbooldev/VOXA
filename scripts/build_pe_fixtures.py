@@ -71,13 +71,29 @@ def build_pe(
     is_dll: bool,
     sections: list[tuple[str, bytes, int]],
     data_directories: bytes | None = None,
+    timestamp: int = 0,
+    major_linker_version: int = 14,
+    subsystem: int | None = None,
+    extra_characteristics: int = 0,
 ) -> bytes:
     """`sections` is a list of (name, raw_data, characteristics).
 
     `data_directories` overrides the 128-byte directory array. The default of all
     zeroes (no imports, no exports, no certificate) is what the three committed
     fixtures use, so leaving it alone keeps them byte-identical.
+
+    `timestamp`, `major_linker_version`, `subsystem` and `extra_characteristics`
+    override COFF/optional-header fields that were previously fixed. **Every default
+    is the value this function already emitted**, so the committed fixtures stay
+    byte-identical and their recorded hashes keep passing -- the overrides exist so a
+    caller can place a file somewhere specific in the feature space without each
+    caller patching header bytes at hand-computed offsets.
+
+    `extra_characteristics` is OR-ed into the COFF characteristics rather than
+    replacing them: the executable/DLL/32-bit bits are derived from the other
+    arguments and must stay consistent with them.
     """
+    subsystem_value = 3 if subsystem is None else subsystem
     machine = IMAGE_FILE_MACHINE_AMD64 if is_pe32_plus else IMAGE_FILE_MACHINE_I386
     size_of_optional_header = 240 if is_pe32_plus else 224
     magic = 0x20B if is_pe32_plus else 0x10B
@@ -134,12 +150,13 @@ def build_pe(
         characteristics |= IMAGE_FILE_32BIT_MACHINE
     if is_dll:
         characteristics |= IMAGE_FILE_DLL
+    characteristics |= extra_characteristics
 
     file_header = struct.pack(
         "<HHIIIHH",
         machine,
         num_sections,
-        0,  # TimeDateStamp -- fixed at 0 for byte-identical, reproducible fixtures
+        timestamp,  # default 0: byte-identical, reproducible fixtures
         0,  # PointerToSymbolTable
         0,  # NumberOfSymbols
         size_of_optional_header,
@@ -163,7 +180,7 @@ def build_pe(
         optional_header = struct.pack(
             "<HBBIIIIIQIIHHHHHHIIIIHHQQQQII",
             magic,
-            14,
+            major_linker_version,
             0,  # Major/MinorLinkerVersion
             size_of_code,
             size_of_init_data,
@@ -183,7 +200,7 @@ def build_pe(
             size_of_image,
             size_of_headers,
             0,  # CheckSum
-            3,  # Subsystem: IMAGE_SUBSYSTEM_WINDOWS_CUI
+            subsystem_value,  # default 3 = IMAGE_SUBSYSTEM_WINDOWS_CUI
             0,  # DllCharacteristics
             0x100000,
             0x1000,  # SizeOfStackReserve/Commit
@@ -198,7 +215,7 @@ def build_pe(
         optional_header = struct.pack(
             "<HBBIIIIIIIIIHHHHHHIIIIHHIIIIII",
             magic,
-            14,
+            major_linker_version,
             0,
             size_of_code,
             size_of_init_data,
@@ -218,9 +235,9 @@ def build_pe(
             0,
             size_of_image,
             size_of_headers,
-            0,
-            3,
-            0,
+            0,  # CheckSum
+            subsystem_value,  # default 3 = IMAGE_SUBSYSTEM_WINDOWS_CUI
+            0,  # DllCharacteristics
             0x100000,
             0x1000,
             0x100000,
