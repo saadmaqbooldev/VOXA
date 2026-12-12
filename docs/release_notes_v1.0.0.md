@@ -1,5 +1,15 @@
 # VOXA v1.0.0 — release notes (DRAFT, not yet tagged)
 
+> **SUPERSEDED on 2026-12-12 by `docs/release_notes_v1.1.0.md`.** This file describes
+> `bundle_v1`, which is no longer the build in `dist/`. It is kept, not deleted, because
+> it is the record of what was shipped and of what was wrong with it — the proxy label
+> and the saturated TabNet are both named here in the project's own words, before they
+> were fixed.
+>
+> **Do not read any number below as current.** Three in particular are now wrong: the
+> threshold (0.7358, now 0.5000), the archive digest, and the false-positive rate, which
+> was close to arithmetically guaranteed under the defect described in limitation 2.
+
 Roadmap Chunk 9.3 task 1.
 
 > **This release has not been tagged or published.** The notes are written and

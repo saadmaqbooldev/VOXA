@@ -439,9 +439,19 @@ unmeasurable here because the capability does not exist:
 
 ## 10. Testing and evaluation gaps
 
+- **The frozen executable has never been observed to run.** The build host enforces
+  Windows Application Control, which refuses `voxa.exe` outright
+  (`Program 'voxa.exe' failed to run: An Application Control policy has blocked this
+  file`). The same policy blocks `mypy` and the `hypothesis` native extension, so
+  recent commits are type-unchecked and one property-test module is unrun. In place of
+  a smoke test, `scripts/package_release.py` hashes every bundled model artifact
+  against `models/` and reports **6/6 matching** — which proves the frozen app would
+  load exactly the evaluated weights, and proves nothing about whether it starts.
+  Chunk 9.2's clean-VM run is the only thing that can close this.
 - **No user acceptance testing has been run.** `docs/uat_plan.md` contains the
   scripts (one per functional requirement), but Chunk 8.4 tasks 2–5 need 5–8 real
-  testers and a packaged build from Chunk 9.1, which does not exist yet.
+  testers. The packaged build now exists (v1.1.0, carrying `bundle_v3`), so the
+  remaining blockers are testers and a machine that will execute it.
   `docs/uat_results.md` is deliberately absent rather than invented.
 - **No UAT case can exercise a true positive**, because live samples cannot be
   handed to student testers. The `RANSOMWARE` screen — the one where clarity
@@ -451,8 +461,10 @@ unmeasurable here because the capability does not exist:
   committed PE fixtures are deliberately minimal and 6 of 6 benign ones score
   within 0.0355–0.1500, so they would catch a gross breakage but not a subtle
   shift. This is why the probe-vector layer exists
-  (`tests/regression/probe_vectors.py`), spanning 8 distinct XGBoost scores
-  across 14 synthetic vectors.
+  (`tests/regression/probe_vectors.py`), spanning 15 probe vectors whose XGBoost
+  scores are distinct to 3 significant figures across more than 3 orders of
+  magnitude — a span the suite now asserts rather than assumes. One of the 15 scores
+  ransomware (§12).
 - **Model-bundle tests skip in CI** because model artifacts are gitignored
   (ADR-0003). The registry's *rejection* paths run in CI on synthetic bundles;
   the golden-vector self-test and the regression suite run only where a bundle has
@@ -512,26 +524,52 @@ scan time.**
 
 ---
 
-## 12. The regression suite contains no positive case
+## 12. RESOLVED (2026-12-10) — the regression suite now contains a positive case
 
-Recorded by `python -m scripts.record_regression_baseline`: the committed
-baseline is **11 fixtures (7 benign, 4 error) and 14 probe vectors (14 benign)**.
-Under `bundle_v3` the regression layer produces **zero ransomware verdicts**.
+**Section number kept so earlier cross-references still resolve.** The limitation below
+was real and is closed; the paragraphs that follow record what it was and what fixed it,
+because a resolved limitation that leaves no trace is indistinguishable from one that was
+never noticed.
 
-In particular `tests/fixtures/pe/positive_control.exe` — a fixture built
-specifically to trip the detector — still scores **benign**. It was already
-failing to trip `bundle_v2`, and the rebuild did not change that. Two measured
-reasons, neither of which the re-run addressed: the verdict is dominated by size
-and the fixture is tiny (see §6 on appended data), and per §11 loading it with
-crypto imports pushes a feature that is *lower* on ransomware than on benign.
+### What was wrong
 
-Consequence: **a defect that made the model answer "benign" to everything would
-pass every verdict assertion in the regression layer.** The only guard is
-`test_the_suite_detects_a_swapped_model_artifact`, which swaps the booster for a
-constant predictor and is caught by probability drift rather than by any verdict.
-Closing this needs at least one fixture or probe that scores ransomware under
-`bundle_v3`; a synthetic probe vector is the cheap route, since it requires no
-live sample and leaves `docs/safe_handling.md` untouched.
+Recorded by `python -m scripts.record_regression_baseline`: the committed baseline was
+**11 fixtures (7 benign, 4 error) and 14 probe vectors (14 benign)**. Under `bundle_v3`
+the regression layer produced **zero ransomware verdicts**.
+
+Consequence: **a defect that made the model answer "benign" to everything would have
+passed every verdict assertion in the regression layer.** The only guard was
+`test_the_suite_detects_a_swapped_model_artifact`, which swaps the booster for a constant
+predictor and is caught by probability drift rather than by any verdict.
+
+### What fixed it
+
+A 15th probe vector, `ransomware_median_profile`, in
+`tests/regression/probe_vectors.py`. Every one of its 16 values is the **median of that
+feature over the 8,462 ransomware rows of the curated training table** — derived, not
+invented, which is the one deliberate exception to that module's stated rule that its
+probes are synthetic shapes rather than measured ones.
+
+The baseline now records **15 probes: 14 benign, 1 ransomware.**
+
+The property is **enforced rather than merely satisfied**, by
+`test_the_probe_set_contains_a_positive_case`. That test asserts the property and names no
+probe, so deleting or re-shaping `ransomware_median_profile` fails it rather than silently
+restoring the gap.
+
+### What did NOT change, and is still true
+
+`tests/fixtures/pe/positive_control.exe` — a fixture built specifically to trip the
+detector — **still scores benign** under `bundle_v3`, as it did under `bundle_v2`. Two
+measured reasons, neither addressed by the re-run: the verdict is dominated by size and
+the fixture is tiny (see §6 on appended data), and per §11 loading it with crypto imports
+pushes a feature that is *lower* on ransomware than on benign.
+
+What the project now has instead is `scripts/build_demo_sample.py`, which builds an inert
+PE on the same median-derived shape and measures **ensemble 0.862954, verdict
+RANSOMWARE**. So the positive case exists at both layers — as a probe vector in the
+regression suite, and as a real file for demonstrating the tool — while the old fixture's
+failure stays on the record rather than being quietly deleted.
 
 ---
 
@@ -545,8 +583,10 @@ were true when written and are now false: §1 and §3 record what replaced them.
 VOXA is a working, tested, explainable static PE triage pipeline that **is** now
 trained on a ransomware label and **does** have evidence it detects ransomware —
 on families resembling those it was trained on. The pipeline does what it claims
-mechanically: 816 tests passing, sub-second typical scans, reproducible verdicts,
-an audited no-execution guarantee. On a random split it reaches PR-AUC **0.9887**
+mechanically: 845 tests passing, reproducible verdicts, an audited no-execution
+guarantee. (Scan latency was last measured under `bundle_v1` at 258 ms warm and has
+**not** been re-measured since `bundle_v3`, where TabNet performs a real forward pass
+instead of short-circuiting — so no timing claim is made here.) On a random split it reaches PR-AUC **0.9887**
 at a false-positive rate of 0.0003, and both models now contribute (TabNet alone
 reaches PR-AUC 0.9563).
 
@@ -563,8 +603,14 @@ What a reader should still weigh, in order:
    output**, with four of the 23 unreconstructable (§2).
 4. **The ensemble improves ranking, not thresholded classification.** XGBoost
    alone matches or marginally beats it at the deployed threshold (§3).
-5. **The regression suite has no positive case**, so an always-benign regression
-   would pass it (§12).
+5. **The frozen executable has never been observed to start.** The build host's
+   Application Control refuses to run `voxa.exe`, so the packaged application is
+   verified by artifact digest (6/6 matching `models/`) rather than by execution
+   (§10). The source build is tested; the frozen one is not.
+
+§12's regression-suite gap, which stood at position 5 in this list until
+2026-12-10, is closed: the baseline now carries a measured ransomware probe and a
+test that enforces its presence.
 
 All of these are stated here, in the generated robustness report, in the
 `bundle_v3` manifest's own caveat field, and in the roadmap's checklist, rather
